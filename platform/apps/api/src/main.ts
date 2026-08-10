@@ -4,7 +4,7 @@ import compression from 'compression';
 import { startOtelIfConfigured } from './observability/otel';
 import { AppModule } from './app.module';
 import { PinoNestLogger } from './observability/observability.core';
-import { setupMovvoSwagger } from './swagger';
+import { setupMovvoSwagger, isSwaggerEnabled } from './swagger';
 
 async function bootstrap() {
   startOtelIfConfigured('movvo-api');
@@ -38,7 +38,7 @@ async function bootstrap() {
   await app.listen(port, host);
   // eslint-disable-next-line no-console
   console.log(`Movvo API listening on http://${host}:${port}/api/v1`);
-  if (process.env.ENABLE_SWAGGER !== 'false') {
+  if (isSwaggerEnabled()) {
     // eslint-disable-next-line no-console
     console.log(`Swagger UI: http://localhost:${port}/api/v1/docs`);
   }

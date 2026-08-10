@@ -41,8 +41,15 @@ function buildSwaggerHtml(docsJsonUrl: string): string {
 </html>`;
 }
 
+export function isSwaggerEnabled(): boolean {
+  if (process.env.ENABLE_SWAGGER === 'true') return true;
+  if (process.env.ENABLE_SWAGGER === 'false') return false;
+  // Off in production by default (set ENABLE_SWAGGER=true to opt in).
+  return process.env.NODE_ENV !== 'production' && process.env.VERCEL_ENV !== 'production';
+}
+
 export function setupMovvoSwagger(app: INestApplication, opts?: { localPort?: number }) {
-  if (process.env.ENABLE_SWAGGER === 'false') return;
+  if (!isSwaggerEnabled()) return;
 
   const builder = new DocumentBuilder()
     .setTitle('Movvo ERP API')
