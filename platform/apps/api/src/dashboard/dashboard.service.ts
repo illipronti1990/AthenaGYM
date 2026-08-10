@@ -830,7 +830,11 @@ export class DashboardService {
         .select('amount, direction')
         .eq('company_id', companyId)
         .gte('movement_date', monthKey),
-      admin.from('user_roles').select('profile_id, roles(slug)').eq('company_id', companyId),
+      admin
+        .from('user_roles')
+        .select('profile_id, roles(slug), profiles(status, deleted_at)')
+        .eq('company_id', companyId)
+        .is('deleted_at', null),
       admin
         .from('schedules')
         .select('teacher_id')
@@ -858,11 +862,17 @@ export class DashboardService {
     const trainerIds = new Set(
       (trainers.data || [])
         .filter((r) => {
+          const profile = r.profiles as
+            | { status?: string; deleted_at?: string | null }
+            | { status?: string; deleted_at?: string | null }[]
+            | null;
+          const p = Array.isArray(profile) ? profile[0] : profile;
+          if (!p || p.deleted_at || (p.status && p.status !== 'active')) return false;
           const raw = r.roles as { slug?: string } | { slug?: string }[] | null;
           const slug = Array.isArray(raw)
             ? String(raw[0]?.slug || '').toLowerCase()
             : String(raw?.slug || '').toLowerCase();
-          return slug.includes('trainer') || slug.includes('professor') || slug.includes('personal');
+          return slug === 'trainer' || slug === 'personal' || slug === 'professor';
         })
         .map((r) => String(r.profile_id))
         .filter(Boolean),
@@ -870,9 +880,13 @@ export class DashboardService {
     const busy = new Set(
       (agendaTrainers.data || []).map((r) => String(r.teacher_id)).filter(Boolean),
     );
+    // Sem nenhum professor na agenda do dia, o alerta "sem agenda" é ruído
+    // (já existe o alerta de agenda vazia). Só aponta quem ficou de fora.
     let trainersWithoutAgenda = 0;
-    for (const id of trainerIds) {
-      if (!busy.has(id)) trainersWithoutAgenda += 1;
+    if (busy.size > 0) {
+      for (const id of trainerIds) {
+        if (!busy.has(id)) trainersWithoutAgenda += 1;
+      }
     }
 
     const finance: DashboardFinanceSnapshot = {
