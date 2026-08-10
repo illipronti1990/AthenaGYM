@@ -40,14 +40,25 @@ async function createApp(): Promise<ExpressApp> {
   app.enableCors({ origin: origins, credentials: true });
   app.setGlobalPrefix('api/v1');
 
-  const config = new DocumentBuilder()
-    .setTitle('Movvo ERP API')
-    .setDescription('PaaS official API')
-    .setVersion('0.13.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/v1/docs', app, document);
+  // Swagger always on in the Vercel entrypoint (prod UI at /api/v1/docs).
+  // Opt out only with ENABLE_SWAGGER=false.
+  if (process.env.ENABLE_SWAGGER !== 'false') {
+    const config = new DocumentBuilder()
+      .setTitle('Movvo ERP API')
+      .setDescription('PaaS official API')
+      .setVersion('0.14.0')
+      .addBearerAuth()
+      .addApiKey({ type: 'apiKey', name: 'X-Company-Id', in: 'header' }, 'company')
+      .addApiKey({ type: 'apiKey', name: 'X-Unit-Id', in: 'header' }, 'unit')
+      .addServer('https://api.movvoerp.com.br', 'Production')
+      .build();
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('docs', app, document, {
+      useGlobalPrefix: true,
+      customSiteTitle: 'Movvo ERP API',
+      swaggerOptions: { persistAuthorization: true },
+    });
+  }
 
   await app.init();
   return server;
