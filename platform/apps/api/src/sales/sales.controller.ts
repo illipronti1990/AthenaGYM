@@ -149,7 +149,7 @@ export class SalesController {
   }
 
   @Get('plans')
-  @Permissions('sales.plans')
+  @Permissions('sales.plans', 'sales.read')
   listPlans(@CurrentAuth() auth: AuthContext) {
     return this.sales.listPlans(auth);
   }
