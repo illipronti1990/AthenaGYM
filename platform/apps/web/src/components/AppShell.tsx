@@ -89,7 +89,7 @@ function ShellInner({
       </div>
       <BottomNavigation items={bottomItems} />
       <CommandPalette accessToken={accessToken} />
-      {!studentOnly && !authLoading ? <ProductTour /> : null}
+      {!authLoading ? <ProductTour /> : null}
       {enabled('ai') ? <MovvoChatWidget accessToken={accessToken} /> : null}
     </div>
   );

@@ -1,66 +1,35 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useUiPreferences } from '@/hooks/useUiPreferences';
-
-const STEPS = [
-  {
-    title: 'Bem-vindo ao Movvo ERP!',
-    body: 'Veja em segundos como operar a academia: dashboard, equipe, alunos, financeiro e check-in.',
-    href: '/app',
-    image: '/tour/welcome.svg',
-    imageAlt: 'Exemplo do dashboard Movvo com KPIs e gráfico',
-  },
-  {
-    title: '1. Cadastre sua academia',
-    body: 'Confirme empresa, CNPJ e unidades em Configurações — base limpa para toda a operação.',
-    href: '/app/settings',
-    image: '/tour/settings.svg',
-    imageAlt: 'Exemplo da tela de configurações da academia',
-  },
-  {
-    title: '2. Adicione seus professores',
-    body: 'Convide a equipe, organize agendas e acompanhe quem está ativo na unidade.',
-    href: '/app/trainers',
-    image: '/tour/trainers.svg',
-    imageAlt: 'Exemplo da lista de professores',
-  },
-  {
-    title: '3. Cadastre seus alunos',
-    body: 'Crie fichas, busque por CPF e avance para matrícula em poucos cliques.',
-    href: '/app/alunos',
-    image: '/tour/students.svg',
-    imageAlt: 'Exemplo do cadastro e lista de alunos',
-  },
-  {
-    title: '4. Configure o financeiro',
-    body: 'Receba mensalidades, veja atrasos e mantenha o caixa sob controle.',
-    href: '/app/financeiro/receber',
-    image: '/tour/finance.svg',
-    imageAlt: 'Exemplo da tela de recebíveis financeiros',
-  },
-  {
-    title: '5. Realize o primeiro check-in',
-    body: 'Na recepção, libere o acesso e acompanhe a ocupação em tempo real.',
-    href: '/app/acesso',
-    image: '/tour/checkin.svg',
-    imageAlt: 'Exemplo do check-in e presença na academia',
-  },
-] as const;
+import { useAuthNav } from '@/components/auth/AuthNavProvider';
+import {
+  resolveTourAudience,
+  tourAudienceLabel,
+  tourStepsForAudience,
+} from '@/components/ux/tourSteps';
 
 export function ProductTour() {
   const { prefs, setPrefs } = useUiPreferences();
+  const { loading: authLoading, auth } = useAuthNav();
   const [step, setStep] = useState(0);
   const [open, setOpen] = useState(false);
 
+  const audience = useMemo(() => resolveTourAudience(auth.roles), [auth.roles]);
+  const steps = useMemo(() => tourStepsForAudience(audience), [audience]);
+
   useEffect(() => {
-    if (!prefs.tourCompletedV2) setOpen(true);
-  }, [prefs.tourCompletedV2]);
+    if (authLoading) return;
+    if (!prefs.tourCompletedV3) {
+      setStep(0);
+      setOpen(true);
+    }
+  }, [authLoading, prefs.tourCompletedV3, audience]);
 
   useEffect(() => {
     const onRestart = () => {
-      setPrefs({ tourCompletedV2: false });
+      setPrefs({ tourCompletedV3: false });
       setStep(0);
       setOpen(true);
     };
@@ -68,13 +37,13 @@ export function ProductTour() {
     return () => window.removeEventListener('movvo:restart-tour', onRestart);
   }, [setPrefs]);
 
-  if (!open) return null;
+  if (authLoading || !open || !steps.length) return null;
 
-  const current = STEPS[step];
-  const isLast = step >= STEPS.length - 1;
+  const current = steps[Math.min(step, steps.length - 1)];
+  const isLast = step >= steps.length - 1;
 
   function finish() {
-    setPrefs({ tourCompletedV2: true });
+    setPrefs({ tourCompletedV3: true });
     setOpen(false);
   }
 
@@ -82,9 +51,10 @@ export function ProductTour() {
     <div
       className="movvo-tour-overlay"
       data-testid="product-tour"
+      data-tour-audience={audience}
       role="dialog"
       aria-modal="true"
-      aria-label="Tour guiado Movvo"
+      aria-label={`Tour guiado Movvo · ${tourAudienceLabel(audience)}`}
     >
       <div className="movvo-tour-card movvo-tour-card-rich">
         <div className="movvo-tour-media">
@@ -99,11 +69,11 @@ export function ProductTour() {
         </div>
         <div className="movvo-tour-copy">
           <p className="movvo-tour-kicker">
-            Tour · passo {step + 1} de {STEPS.length}
+            Tour {tourAudienceLabel(audience)} · passo {step + 1} de {steps.length}
           </p>
           <div className="movvo-tour-dots" aria-hidden>
-            {STEPS.map((_, i) => (
-              <span key={STEPS[i].href + i} className={i === step ? 'is-active' : undefined} />
+            {steps.map((s, i) => (
+              <span key={`${s.href}-${i}`} className={i === step ? 'is-active' : undefined} />
             ))}
           </div>
           <h2 className="movvo-title text-xl">{current.title}</h2>

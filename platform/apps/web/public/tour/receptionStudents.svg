@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-label="Alunos · Recepção">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0c0c0c"/>
+      <stop offset="100%" stop-color="#1a1410"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c9a227"/>
+      <stop offset="100%" stop-color="#f0d36a"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="560" rx="18" fill="url(#bg)"/>
+  <rect x="0" y="0" width="960" height="48" fill="#111"/>
+  <circle cx="28" cy="24" r="6" fill="#ff5f57"/>
+  <circle cx="48" cy="24" r="6" fill="#febc2e"/>
+  <circle cx="68" cy="24" r="6" fill="#28c840"/>
+  <text x="96" y="30" fill="#c9a227" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="700">Movvo ERP · Alunos · Recepção</text>
+  <rect x="16" y="64" width="180" height="480" rx="12" fill="#161616" stroke="#2a2a2a"/>
+  <rect x="36" y="88" width="100" height="10" rx="5" fill="url(#gold)"/>
+  <rect x="36" y="120" width="140" height="8" rx="4" fill="#333"/>
+  <rect x="36" y="144" width="120" height="8" rx="4" fill="#2a2a2a"/>
+  <rect x="36" y="168" width="130" height="8" rx="4" fill="#2a2a2a"/>
+  <rect x="36" y="192" width="110" height="8" rx="4" fill="#2a2a2a"/>
+  <rect x="212" y="64" width="732" height="480" rx="12" fill="#121212" stroke="#2a2a2a"/>
+  
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Atendimento ao aluno</text>
+    <rect x="240" y="140" width="420" height="48" rx="10" fill="#1a1a1a" stroke="#333"/>
+    <text x="260" y="170" fill="#6b7280" font-size="13" font-family="Segoe UI,Arial,sans-serif">Buscar nome, CPF ou matrícula…</text>
+    <rect x="680" y="140" width="220" height="48" rx="10" fill="#c9a227"/>
+    <text x="720" y="170" fill="#111" font-size="13" font-weight="700" font-family="Segoe UI,Arial,sans-serif">+ Novo aluno</text>
+    <rect x="240" y="220" width="660" height="250" rx="12" fill="#151515" stroke="#2a2a2a"/>
+    <text x="260" y="270" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">Marina Costa · Plano Mensal · Ativo</text>
+    <text x="260" y="320" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">João Pedro · Trimestral · Ativo</text>
+    <text x="260" y="370" fill="#fbbf24" font-size="15" font-family="Segoe UI,Arial,sans-serif">Lia Fernandes · Anual · Pendente docs</text>
+    
+</svg>

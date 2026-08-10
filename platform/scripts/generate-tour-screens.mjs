@@ -155,6 +155,189 @@ const screens = {
     <text x="600" y="380" fill="#f5f5f5" font-size="14" font-family="Segoe UI,Arial,sans-serif">13:58 · Sofia A.</text>
     `,
   ),
+  trainerHome: frame(
+    'Professor',
+    `
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Sua agenda de hoje</text>
+    <text x="240" y="140" fill="#9ca3af" font-size="14" font-family="Segoe UI,Arial,sans-serif">Aulas, avaliações e alunos sob sua responsabilidade</text>
+    <rect x="240" y="170" width="210" height="90" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="260" y="200" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Aulas hoje</text>
+    <text x="260" y="235" fill="#f0d36a" font-size="28" font-weight="700" font-family="Segoe UI,Arial,sans-serif">5</text>
+    <rect x="470" y="170" width="210" height="90" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="490" y="200" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Alunos ativos</text>
+    <text x="490" y="235" fill="#f5f5f5" font-size="28" font-weight="700" font-family="Segoe UI,Arial,sans-serif">28</text>
+    <rect x="700" y="170" width="200" height="90" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="720" y="200" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Avaliações</text>
+    <text x="720" y="235" fill="#34d399" font-size="28" font-weight="700" font-family="Segoe UI,Arial,sans-serif">2</text>
+    <rect x="240" y="290" width="660" height="200" rx="12" fill="#151515" stroke="#2a2a2a"/>
+    <text x="260" y="330" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">09:00 · Funcional · Sala 1</text>
+    <text x="260" y="370" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">11:00 · Avaliação · Marina Costa</text>
+    <text x="260" y="410" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">18:00 · Musculação · Turma A</text>
+    `,
+  ),
+  trainerWorkouts: frame(
+    'Treinos',
+    `
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Fichas de treino</text>
+    <rect x="700" y="86" width="200" height="40" rx="10" fill="#c9a227"/>
+    <text x="735" y="112" fill="#111" font-size="13" font-weight="700" font-family="Segoe UI,Arial,sans-serif">+ Nova ficha</text>
+    <rect x="240" y="150" width="660" height="70" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="260" y="180" fill="#f5f5f5" font-size="15" font-weight="600" font-family="Segoe UI,Arial,sans-serif">Hipertrofia · João Pedro</text>
+    <text x="260" y="202" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">4 dias · Atualizado ontem</text>
+    <rect x="240" y="240" width="660" height="70" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="260" y="270" fill="#f5f5f5" font-size="15" font-weight="600" font-family="Segoe UI,Arial,sans-serif">Emagrecimento · Lia Fernandes</text>
+    <text x="260" y="292" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">3 dias · Em andamento</text>
+    <rect x="240" y="330" width="660" height="160" rx="12" fill="#151515" stroke="#2a2a2a"/>
+    <text x="260" y="370" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Exercícios da ficha</text>
+    <text x="260" y="410" fill="#f5f5f5" font-size="14" font-family="Segoe UI,Arial,sans-serif">Supino reto · 4x10</text>
+    <text x="260" y="440" fill="#f5f5f5" font-size="14" font-family="Segoe UI,Arial,sans-serif">Agachamento · 4x8</text>
+    <text x="260" y="470" fill="#f5f5f5" font-size="14" font-family="Segoe UI,Arial,sans-serif">Remada curvada · 3x12</text>
+    `,
+  ),
+  trainerStudents: frame(
+    'Meus alunos',
+    `
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Alunos sob sua tutela</text>
+    <rect x="240" y="150" width="660" height="58" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <circle cx="276" cy="179" r="18" fill="#2a2218" stroke="#c9a227"/>
+    <text x="312" y="176" fill="#f5f5f5" font-size="15" font-weight="600" font-family="Segoe UI,Arial,sans-serif">Marina Costa</text>
+    <text x="312" y="196" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Treino ativo · Próxima avaliação 12/08</text>
+    <rect x="240" y="224" width="660" height="58" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <circle cx="276" cy="253" r="18" fill="#2a2218" stroke="#c9a227"/>
+    <text x="312" y="250" fill="#f5f5f5" font-size="15" font-weight="600" font-family="Segoe UI,Arial,sans-serif">João Pedro</text>
+    <text x="312" y="270" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Evolução +2,1 kg massa magra</text>
+    <rect x="240" y="298" width="660" height="58" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <circle cx="276" cy="327" r="18" fill="#2a2218" stroke="#c9a227"/>
+    <text x="312" y="324" fill="#f5f5f5" font-size="15" font-weight="600" font-family="Segoe UI,Arial,sans-serif">Lia Fernandes</text>
+    <text x="312" y="344" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Check-in hoje · 07:42</text>
+    `,
+  ),
+  trainerAgenda: frame(
+    'Agenda',
+    `
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Agenda do professor</text>
+    <rect x="240" y="150" width="200" height="320" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="260" y="190" fill="#c9a227" font-size="14" font-weight="700" font-family="Segoe UI,Arial,sans-serif">Seg</text>
+    <text x="260" y="230" fill="#f5f5f5" font-size="13" font-family="Segoe UI,Arial,sans-serif">09:00 Funcional</text>
+    <text x="260" y="260" fill="#f5f5f5" font-size="13" font-family="Segoe UI,Arial,sans-serif">18:00 HIIT</text>
+    <rect x="460" y="150" width="200" height="320" rx="12" fill="#1a1814" stroke="#c9a227"/>
+    <text x="480" y="190" fill="#c9a227" font-size="14" font-weight="700" font-family="Segoe UI,Arial,sans-serif">Ter · hoje</text>
+    <text x="480" y="230" fill="#f5f5f5" font-size="13" font-family="Segoe UI,Arial,sans-serif">11:00 Avaliação</text>
+    <text x="480" y="260" fill="#f5f5f5" font-size="13" font-family="Segoe UI,Arial,sans-serif">19:00 Personal</text>
+    <rect x="680" y="150" width="200" height="320" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="700" y="190" fill="#c9a227" font-size="14" font-weight="700" font-family="Segoe UI,Arial,sans-serif">Qua</text>
+    <text x="700" y="230" fill="#f5f5f5" font-size="13" font-family="Segoe UI,Arial,sans-serif">10:00 Yoga</text>
+    `,
+  ),
+  studentHome: frame(
+    'Portal do aluno',
+    `
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Olá! Seu portal</text>
+    <text x="240" y="140" fill="#9ca3af" font-size="14" font-family="Segoe UI,Arial,sans-serif">Treinos, evolução, agenda e comunidade</text>
+    <rect x="240" y="170" width="320" height="140" rx="14" fill="#171717" stroke="#2c2c2c"/>
+    <text x="260" y="210" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Próximo treino</text>
+    <text x="260" y="245" fill="#f0d36a" font-size="22" font-weight="700" font-family="Segoe UI,Arial,sans-serif">Hoje · 18:30</text>
+    <text x="260" y="275" fill="#f5f5f5" font-size="14" font-family="Segoe UI,Arial,sans-serif">Treino A · Superior</text>
+    <rect x="580" y="170" width="320" height="140" rx="14" fill="#171717" stroke="#2c2c2c"/>
+    <text x="600" y="210" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Sequência</text>
+    <text x="600" y="245" fill="#34d399" font-size="28" font-weight="700" font-family="Segoe UI,Arial,sans-serif">6 dias</text>
+    <text x="600" y="275" fill="#f5f5f5" font-size="14" font-family="Segoe UI,Arial,sans-serif">Continue assim!</text>
+    <rect x="240" y="340" width="660" height="140" rx="14" fill="#151515" stroke="#2a2a2a"/>
+    <text x="260" y="385" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">Atalhos: Meu treino · Evolução · Agenda · Indicar amigo</text>
+    `,
+  ),
+  studentWorkout: frame(
+    'Meu treino',
+    `
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Ficha atual</text>
+    <rect x="240" y="150" width="660" height="80" rx="12" fill="#171717" stroke="#c9a227"/>
+    <text x="260" y="185" fill="#f0d36a" font-size="16" font-weight="700" font-family="Segoe UI,Arial,sans-serif">Hipertrofia · Semana 3</text>
+    <text x="260" y="210" fill="#9ca3af" font-size="13" font-family="Segoe UI,Arial,sans-serif">Professor Demo · 4 dias / semana</text>
+    <rect x="240" y="250" width="660" height="230" rx="12" fill="#151515" stroke="#2a2a2a"/>
+    <text x="260" y="290" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">1. Supino reto · 4×10</text>
+    <text x="260" y="330" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">2. Desenvolvimento · 3×12</text>
+    <text x="260" y="370" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">3. Tríceps corda · 3×15</text>
+    <text x="260" y="410" fill="#9ca3af" font-size="13" font-family="Segoe UI,Arial,sans-serif">Marque como concluído após a sessão</text>
+    `,
+  ),
+  studentEvolution: frame(
+    'Evolução',
+    `
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Sua evolução</text>
+    <rect x="240" y="150" width="210" height="100" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="260" y="185" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Peso</text>
+    <text x="260" y="220" fill="#f5f5f5" font-size="24" font-weight="700" font-family="Segoe UI,Arial,sans-serif">72,4 kg</text>
+    <rect x="470" y="150" width="210" height="100" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="490" y="185" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">% gordura</text>
+    <text x="490" y="220" fill="#34d399" font-size="24" font-weight="700" font-family="Segoe UI,Arial,sans-serif">18,2%</text>
+    <rect x="700" y="150" width="200" height="100" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="720" y="185" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Avaliações</text>
+    <text x="720" y="220" fill="#f0d36a" font-size="24" font-weight="700" font-family="Segoe UI,Arial,sans-serif">3</text>
+    <rect x="240" y="280" width="660" height="200" rx="12" fill="#151515" stroke="#2a2a2a"/>
+    <polyline points="270,430 360,400 450,390 540,360 630,350 720,320 840,310" fill="none" stroke="#c9a227" stroke-width="3"/>
+    <text x="260" y="310" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Progresso nos últimos meses</text>
+    `,
+  ),
+  studentAgenda: frame(
+    'Minha agenda',
+    `
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Aulas reservadas</text>
+    <rect x="240" y="150" width="660" height="80" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="260" y="185" fill="#f5f5f5" font-size="15" font-weight="600" font-family="Segoe UI,Arial,sans-serif">Quinta · 18:00 · Yoga</text>
+    <text x="260" y="210" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Sala 2 · 8 vagas</text>
+    <rect x="240" y="250" width="660" height="80" rx="12" fill="#171717" stroke="#c9a227"/>
+    <text x="260" y="285" fill="#f0d36a" font-size="15" font-weight="600" font-family="Segoe UI,Arial,sans-serif">Sábado · 09:00 · Funcional</text>
+    <text x="260" y="310" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Confirmado · Lembrete ativo</text>
+    <rect x="240" y="360" width="220" height="44" rx="10" fill="#c9a227"/>
+    <text x="275" y="388" fill="#111" font-size="14" font-weight="700" font-family="Segoe UI,Arial,sans-serif">Reservar aula</text>
+    `,
+  ),
+  receptionHome: frame(
+    'Recepção',
+    `
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Operação da recepção</text>
+    <text x="240" y="140" fill="#9ca3af" font-size="14" font-family="Segoe UI,Arial,sans-serif">Check-in, alunos, matrículas e agenda — sem financeiro</text>
+    <rect x="240" y="170" width="210" height="100" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="260" y="205" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Na academia</text>
+    <text x="260" y="240" fill="#f0d36a" font-size="28" font-weight="700" font-family="Segoe UI,Arial,sans-serif">48</text>
+    <rect x="470" y="170" width="210" height="100" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="490" y="205" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Check-ins hoje</text>
+    <text x="490" y="240" fill="#f5f5f5" font-size="28" font-weight="700" font-family="Segoe UI,Arial,sans-serif">126</text>
+    <rect x="700" y="170" width="200" height="100" rx="12" fill="#171717" stroke="#2c2c2c"/>
+    <text x="720" y="205" fill="#9ca3af" font-size="12" font-family="Segoe UI,Arial,sans-serif">Aulas agora</text>
+    <text x="720" y="240" fill="#34d399" font-size="28" font-weight="700" font-family="Segoe UI,Arial,sans-serif">3</text>
+    <rect x="240" y="300" width="660" height="180" rx="12" fill="#151515" stroke="#2a2a2a"/>
+    <text x="260" y="350" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">Atalhos: Check-in · Alunos · Matrícula rápida · Agenda</text>
+    `,
+  ),
+  receptionStudents: frame(
+    'Alunos · Recepção',
+    `
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Atendimento ao aluno</text>
+    <rect x="240" y="140" width="420" height="48" rx="10" fill="#1a1a1a" stroke="#333"/>
+    <text x="260" y="170" fill="#6b7280" font-size="13" font-family="Segoe UI,Arial,sans-serif">Buscar nome, CPF ou matrícula…</text>
+    <rect x="680" y="140" width="220" height="48" rx="10" fill="#c9a227"/>
+    <text x="720" y="170" fill="#111" font-size="13" font-weight="700" font-family="Segoe UI,Arial,sans-serif">+ Novo aluno</text>
+    <rect x="240" y="220" width="660" height="250" rx="12" fill="#151515" stroke="#2a2a2a"/>
+    <text x="260" y="270" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">Marina Costa · Plano Mensal · Ativo</text>
+    <text x="260" y="320" fill="#f5f5f5" font-size="15" font-family="Segoe UI,Arial,sans-serif">João Pedro · Trimestral · Ativo</text>
+    <text x="260" y="370" fill="#fbbf24" font-size="15" font-family="Segoe UI,Arial,sans-serif">Lia Fernandes · Anual · Pendente docs</text>
+    `,
+  ),
+  receptionEnroll: frame(
+    'Matrícula',
+    `
+    <text x="240" y="110" fill="#f5f5f5" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700">Matrícula rápida</text>
+    <rect x="240" y="150" width="660" height="54" rx="10" fill="#1a1a1a" stroke="#333"/>
+    <text x="260" y="185" fill="#f5f5f5" font-size="14" font-family="Segoe UI,Arial,sans-serif">Aluno: Marina Costa</text>
+    <rect x="240" y="220" width="660" height="54" rx="10" fill="#1a1a1a" stroke="#333"/>
+    <text x="260" y="255" fill="#f5f5f5" font-size="14" font-family="Segoe UI,Arial,sans-serif">Plano: Gold Mensal · R$ 149,90</text>
+    <rect x="240" y="290" width="660" height="54" rx="10" fill="#1a1a1a" stroke="#333"/>
+    <text x="260" y="325" fill="#f5f5f5" font-size="14" font-family="Segoe UI,Arial,sans-serif">Início: hoje · Unidade Matriz</text>
+    <rect x="240" y="380" width="220" height="48" rx="10" fill="#c9a227"/>
+    <text x="285" y="410" fill="#111" font-size="14" font-weight="700" font-family="Segoe UI,Arial,sans-serif">Confirmar matrícula</text>
+    `,
+  ),
 };
 
 for (const [name, svg] of Object.entries(screens)) {
