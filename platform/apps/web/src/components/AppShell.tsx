@@ -13,6 +13,7 @@ import { PageTransition } from '@/components/ux/PageTransition';
 import { AuthNavProvider, useAuthNav } from '@/components/auth/AuthNavProvider';
 import { StudentRouteGuard } from '@/components/auth/StudentRouteGuard';
 import { ProfessorRouteGuard } from '@/components/auth/ProfessorRouteGuard';
+import { ReceptionRouteGuard } from '@/components/auth/ReceptionRouteGuard';
 import { MovvoChatWidget } from '@/modules/bi/components/MovvoChatWidget';
 import { useFeatureFlags } from '@/components/FeatureFlagsProvider';
 import { useUiPreferences } from '@/hooks/useUiPreferences';
@@ -70,6 +71,7 @@ function ShellInner({
       </a>
       <StudentRouteGuard />
       <ProfessorRouteGuard />
+      <ReceptionRouteGuard />
       <Sidebar userName={userName} />
       <div className="movvo-main-column">
         <Topbar accessToken={accessToken} userName={userName} />

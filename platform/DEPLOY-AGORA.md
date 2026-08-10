@@ -33,8 +33,11 @@ node scripts/prepare-prod-env.mjs https://api.movvoerp.com.br https://movvoerp.c
 | Perfil | E-mail | Senha |
 |--------|--------|-------|
 | Admin | `admin.demo@movvoerp.com.br` | `Demo@123456` |
+| Recepção | `recepcao.demo@movvoerp.com.br` | `Demo@123456` |
 | Aluno | `aluno.demo@movvoerp.com.br` | `Demo@123456` |
 | Professor | `professor.demo@movvoerp.com.br` | `Demo@123456` |
+
+A recepção **não** acessa Dashboard executivo nem Financeiro (só operação: alunos, check-in, agenda, CRM).
 
 Seed idempotente: `cd platform/apps/api && ENV_FILE=.env.production.local node scripts/seed-demo-users.mjs`
 

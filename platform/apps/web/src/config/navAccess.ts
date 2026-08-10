@@ -128,6 +128,12 @@ function canSeeGroup(group: NavGroup & { anyOfPermissions?: string[] }, auth: Na
 
 /** Staff nav annotated with permission gates (student uses studentNavGroups). */
 export const staffNavGroups: NavGroup[] = navGroups.map((g) => {
+  if (g.id === 'dashboard') {
+    return {
+      ...g,
+      anyOfPermissions: ['dashboard.read'],
+    };
+  }
   if (g.id === 'financeiro') {
     return {
       ...g,
@@ -364,3 +370,26 @@ export function isProfessorBlockedPath(pathname: string): boolean {
   if (pathname === '/app/bi' || pathname.startsWith('/app/bi/')) return true;
   return false;
 }
+
+/** Reception: no executive dashboard, finance or BI (API still enforces permissions). */
+export function isReceptionOnly(roles: string[] | undefined | null): boolean {
+  if (!roles?.length) return false;
+  if (!roles.includes('reception')) return false;
+  return !roles.some((r) =>
+    ['super_admin', 'admin', 'manager', 'finance'].includes(r),
+  );
+}
+
+export function isReceptionBlockedPath(pathname: string): boolean {
+  if (pathname === '/app' || pathname === '/app/') return true;
+  const blockedPrefixes = [
+    '/app/financeiro',
+    '/app/finance',
+    '/app/analytics',
+    '/app/bi',
+    '/app/engagement',
+  ];
+  return blockedPrefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+export const RECEPTION_HOME = '/app/acesso/checkin';

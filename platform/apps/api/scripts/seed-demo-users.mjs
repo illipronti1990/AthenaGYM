@@ -1,5 +1,5 @@
 /**
- * Cria/atualiza 3 perfis demo (admin, aluno, professor) no Supabase Auth + RBAC.
+ * Cria/atualiza perfis demo (admin, aluno, professor, recepção) no Supabase Auth + RBAC.
  *
  * Uso (a partir de platform/apps/api):
  *   node scripts/seed-demo-users.mjs
@@ -47,6 +47,7 @@ const COMPANY_ID = '11111111-1111-1111-1111-111111111111';
 const UNIT_ID = '22222222-2222-2222-2222-222222222222';
 const ROLE = {
   admin: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2',
+  reception: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa4',
   trainer: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa6',
   student: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa8',
 };
@@ -82,6 +83,14 @@ const DEMOS = [
     membershipRole: 'trainer',
     roleId: ROLE.trainer,
     stableId: 'a3333333-3333-4333-8333-333333333333',
+  },
+  {
+    key: 'recepcao',
+    email: 'recepcao.demo@movvoerp.com.br',
+    fullName: 'Recepcionista Demo Movvo',
+    membershipRole: 'reception',
+    roleId: ROLE.reception,
+    stableId: 'a4444444-4444-4444-8444-444444444444',
   },
 ];
 
@@ -220,10 +229,65 @@ async function upsertProfile(userId, demo) {
   console.log(`✓ Profile/RBAC (${demo.key})`);
 }
 
+/** Reception must not keep dashboard/finance/BI grants from older seeds. */
+async function hardenReceptionPermissions() {
+  const denyExact = [
+    'dashboard.read',
+    'analytics.read',
+    'analytics.manage',
+    'reports.read',
+    'reports.create',
+    'reports.export',
+    'reports.schedule',
+    'executive.read',
+    'predictions.read',
+    'predictions.run',
+    'ai.insights',
+  ];
+
+  const { data: exact, error: e1 } = await admin
+    .from('permissions')
+    .select('id, code')
+    .in('code', denyExact);
+  if (e1) throw e1;
+
+  const { data: finance, error: e2 } = await admin
+    .from('permissions')
+    .select('id, code')
+    .like('code', 'finance.%');
+  if (e2) throw e2;
+
+  const ids = [...(exact || []), ...(finance || [])].map((p) => p.id);
+  if (!ids.length) {
+    console.log('✓ Reception harden: nenhuma permissão alvo encontrada');
+    return;
+  }
+
+  const { error } = await admin
+    .from('role_permissions')
+    .delete()
+    .eq('role_id', ROLE.reception)
+    .in('permission_id', ids);
+  if (error) throw error;
+
+  await admin
+    .from('roles')
+    .update({
+      name: 'Recepcionista',
+      description:
+        'Atendimento, alunos, check-in e CRM — sem dashboard executivo nem financeiro',
+    })
+    .eq('id', ROLE.reception)
+    .is('company_id', null);
+
+  console.log(`✓ Reception harden: removidas ${ids.length} permissões sensíveis`);
+}
+
 async function main() {
   console.log('Env:', envPath);
   console.log('Supabase:', url);
   await ensureCompany();
+  await hardenReceptionPermissions();
 
   for (const demo of DEMOS) {
     const userId = await upsertAuthUser(demo);
