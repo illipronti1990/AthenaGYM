@@ -2,13 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import type { Lead, PipelineColumn } from '@movvo/shared';
+import { hasAnyPermission } from '@movvo/shared';
 import { Card } from '@movvo/ui';
 import { salesApi } from '../services/salesApi';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
+import { useAuthNav } from '@/components/auth/AuthNavProvider';
 
 export function PipelineKanban({ accessToken }: { accessToken: string }) {
   const { push } = useToast();
+  const { auth } = useAuthNav();
+  const canMove =
+    auth.isSuperAdmin || hasAnyPermission(auth.permissions, ['sales.pipeline']);
   const [columns, setColumns] = useState<PipelineColumn[] | null>(null);
   const [dragging, setDragging] = useState<Lead | null>(null);
 
@@ -27,7 +32,7 @@ export function PipelineKanban({ accessToken }: { accessToken: string }) {
   }, [accessToken]);
 
   async function onDrop(stageId: string) {
-    if (!dragging) return;
+    if (!canMove || !dragging) return;
     try {
       await salesApi.moveStage(accessToken, dragging.id, stageId);
       push('Lead movido');
@@ -41,12 +46,20 @@ export function PipelineKanban({ accessToken }: { accessToken: string }) {
   if (!columns) return <TableSkeleton rows={6} />;
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-4" data-testid="sales-pipeline">
+    <div className="space-y-3" data-testid="sales-pipeline">
+      {!canMove ? (
+        <p className="text-sm text-[var(--muted)]">
+          Pipeline em modo visualização — arrastar leads exige permissão de gestão.
+        </p>
+      ) : null}
+      <div className="flex gap-3 overflow-x-auto pb-4">
       {columns.map((col) => (
         <div
           key={col.stage.id}
           className="min-w-[220px] flex-1 rounded-[16px] border border-[var(--border)] bg-[var(--surface)]"
-          onDragOver={(e) => e.preventDefault()}
+          onDragOver={(e) => {
+            if (canMove) e.preventDefault();
+          }}
           onDrop={() => void onDrop(col.stage.id)}
         >
           <div className="border-b border-[var(--border)] px-3 py-2 text-sm font-semibold text-[var(--gold)]">
@@ -58,9 +71,9 @@ export function PipelineKanban({ accessToken }: { accessToken: string }) {
               <Card
                 key={lead.id}
                 hover
-                draggable
-                onDragStart={() => setDragging(lead)}
-                className="cursor-grab !p-3 active:cursor-grabbing"
+                draggable={canMove}
+                onDragStart={() => canMove && setDragging(lead)}
+                className={canMove ? 'cursor-grab !p-3 active:cursor-grabbing' : '!p-3'}
               >
                 <p className="font-medium text-[var(--text)]">{lead.fullName}</p>
                 <p className="text-xs text-[var(--muted)]">{lead.phone || lead.email || '—'}</p>
@@ -69,6 +82,7 @@ export function PipelineKanban({ accessToken }: { accessToken: string }) {
           </div>
         </div>
       ))}
+      </div>
     </div>
   );
 }

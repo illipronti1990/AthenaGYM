@@ -173,13 +173,24 @@ export class InventoryController {
   }
 
   @Post('inventory/purchases')
-  @Permissions('purchases.manage')
+  @Permissions('purchases.manage', 'purchases.request')
   createPurchase(
     @CurrentUser() user: AuthUser,
     @CurrentAuth() auth: AuthContext,
     @Body() dto: CreatePurchaseOrderDto,
   ) {
     return this.inventory.createPurchaseOrder(user, auth, dto);
+  }
+
+  @Post('inventory/purchases/:id/approve')
+  @Permissions('purchases.manage')
+  @ApiOperation({ summary: 'Approve a purchase request (requested → ordered)' })
+  approvePurchase(
+    @CurrentUser() user: AuthUser,
+    @CurrentAuth() auth: AuthContext,
+    @Param('id') id: string,
+  ) {
+    return this.inventory.approvePurchaseOrder(user, auth, id);
   }
 
   @Post('inventory/purchases/:id/receive')

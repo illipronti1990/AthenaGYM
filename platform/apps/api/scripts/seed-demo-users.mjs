@@ -229,7 +229,7 @@ async function upsertProfile(userId, demo) {
   console.log(`✓ Profile/RBAC (${demo.key})`);
 }
 
-/** Reception must not keep dashboard/finance/BI grants from older seeds. */
+/** Reception: no dashboard/finance/BI; commercial read-only; purchase request only. */
 async function hardenReceptionPermissions() {
   const denyExact = [
     'dashboard.read',
@@ -243,6 +243,25 @@ async function hardenReceptionPermissions() {
     'predictions.read',
     'predictions.run',
     'ai.insights',
+    'sales.create',
+    'sales.update',
+    'sales.pipeline',
+    'sales.delete',
+    'sales.plans',
+    'sales.contracts',
+    'crm.manage',
+    'notifications.send',
+    'workouts.read',
+    'workouts.update',
+    'workouts.create',
+    'assessments.read',
+    'assessments.create',
+    'assessments.update',
+    'progress.read',
+    'progress.create',
+    'exercises.read',
+    'exercises.manage',
+    'purchases.manage',
   ];
 
   const { data: exact, error: e1 } = await admin
@@ -258,29 +277,60 @@ async function hardenReceptionPermissions() {
   if (e2) throw e2;
 
   const ids = [...(exact || []), ...(finance || [])].map((p) => p.id);
-  if (!ids.length) {
-    console.log('✓ Reception harden: nenhuma permissão alvo encontrada');
-    return;
+  if (ids.length) {
+    const { error } = await admin
+      .from('role_permissions')
+      .delete()
+      .eq('role_id', ROLE.reception)
+      .in('permission_id', ids);
+    if (error) throw error;
   }
 
-  const { error } = await admin
-    .from('role_permissions')
-    .delete()
-    .eq('role_id', ROLE.reception)
-    .in('permission_id', ids);
-  if (error) throw error;
+  // Ensure purchases.request permission exists and is granted
+  const { data: reqPerm, error: e3 } = await admin
+    .from('permissions')
+    .upsert(
+      {
+        module: 'purchases',
+        action: 'request',
+        code: 'purchases.request',
+        description: 'Solicitar compra (aguardando aprovação)',
+      },
+      { onConflict: 'code' },
+    )
+    .select('id')
+    .maybeSingle();
+  if (e3) throw e3;
+
+  const { data: readPerm, error: e4 } = await admin
+    .from('permissions')
+    .select('id')
+    .eq('code', 'purchases.read')
+    .maybeSingle();
+  if (e4) throw e4;
+
+  const grantIds = [reqPerm?.id, readPerm?.id].filter(Boolean);
+  for (const permissionId of grantIds) {
+    const { error } = await admin.from('role_permissions').upsert(
+      { role_id: ROLE.reception, permission_id: permissionId },
+      { onConflict: 'role_id,permission_id' },
+    );
+    if (error) console.warn('grant purchase perm:', error.message);
+  }
 
   await admin
     .from('roles')
     .update({
       name: 'Recepcionista',
       description:
-        'Atendimento, alunos, check-in e CRM — sem dashboard executivo nem financeiro',
+        'Atendimento, alunos, check-in, visualização comercial e solicitação de compras — sem treinos, financeiro nem aprovação de compra',
     })
     .eq('id', ROLE.reception)
     .is('company_id', null);
 
-  console.log(`✓ Reception harden: removidas ${ids.length} permissões sensíveis`);
+  console.log(
+    `✓ Reception harden: removidas ${ids.length} permissões sensíveis; purchases.request/read garantidos`,
+  );
 }
 
 async function main() {

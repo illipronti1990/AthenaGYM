@@ -13,11 +13,12 @@ import type {
   StockMovementType,
   Supplier,
 } from '@movvo/shared';
-import { productMargin } from '@movvo/shared';
+import { productMargin, hasAnyPermission } from '@movvo/shared';
 import { Button } from '@movvo/ui';
 import { listAlunos } from '@/modules/alunos/services/alunosApi';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
+import { useAuthNav } from '@/components/auth/AuthNavProvider';
 import { inventoryApi } from '../services/inventoryApi';
 
 function money(n: number) {
@@ -709,6 +710,9 @@ export function PdvWorkstation({ accessToken }: { accessToken: string }) {
 
 export function SuppliersPanel({ accessToken }: { accessToken: string }) {
   const { push } = useToast();
+  const { auth } = useAuthNav();
+  const canManage =
+    auth.isSuperAdmin || hasAnyPermission(auth.permissions, ['purchases.manage']);
   const [items, setItems] = useState<Supplier[] | null>(null);
   const [name, setName] = useState('');
   const [document, setDocument] = useState('');
@@ -751,37 +755,43 @@ export function SuppliersPanel({ accessToken }: { accessToken: string }) {
 
   return (
     <div className="space-y-6" data-testid="suppliers-panel">
-      <form onSubmit={onCreate} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <input
-          data-testid="supplier-name"
-          className="movvo-input"
-          placeholder="Nome"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
-        <input
-          className="movvo-input"
-          placeholder="CNPJ/CPF"
-          value={document}
-          onChange={(e) => setDocument(e.target.value)}
-        />
-        <input
-          className="movvo-input"
-          placeholder="Telefone"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
-        <input
-          className="movvo-input"
-          placeholder="E-mail"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <Button type="submit" data-testid="supplier-create">
-          Criar fornecedor
-        </Button>
-      </form>
+      {canManage ? (
+        <form onSubmit={onCreate} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <input
+            data-testid="supplier-name"
+            className="movvo-input"
+            placeholder="Nome"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+          <input
+            className="movvo-input"
+            placeholder="CNPJ/CPF"
+            value={document}
+            onChange={(e) => setDocument(e.target.value)}
+          />
+          <input
+            className="movvo-input"
+            placeholder="Telefone"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+          <input
+            className="movvo-input"
+            placeholder="E-mail"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <Button type="submit" data-testid="supplier-create">
+            Criar fornecedor
+          </Button>
+        </form>
+      ) : (
+        <p className="text-sm text-[var(--muted)]">
+          Somente visualização de fornecedores — cadastro fica com a gestão.
+        </p>
+      )}
       {!items ? (
         <TableSkeleton rows={4} />
       ) : (
@@ -810,6 +820,11 @@ export function SuppliersPanel({ accessToken }: { accessToken: string }) {
 
 export function PurchaseOrdersPanel({ accessToken }: { accessToken: string }) {
   const { push } = useToast();
+  const { auth } = useAuthNav();
+  const canManage =
+    auth.isSuperAdmin || hasAnyPermission(auth.permissions, ['purchases.manage']);
+  const canRequest =
+    canManage || hasAnyPermission(auth.permissions, ['purchases.request']);
   const [orders, setOrders] = useState<PurchaseOrder[] | null>(null);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -854,10 +869,20 @@ export function PurchaseOrdersPanel({ accessToken }: { accessToken: string }) {
           },
         ],
       });
-      push('Pedido criado');
+      push(canManage ? 'Pedido criado' : 'Solicitação enviada — aguardando aprovação do admin');
       await load();
     } catch (err) {
       push(err instanceof Error ? err.message : 'Falha ao criar pedido', 'error');
+    }
+  }
+
+  async function onApprove(order: PurchaseOrder) {
+    try {
+      await inventoryApi.approvePurchase(accessToken, order.id);
+      push('Solicitação aprovada — compra liberada');
+      await load();
+    } catch (e) {
+      push(e instanceof Error ? e.message : 'Falha ao aprovar', 'error');
     }
   }
 
@@ -882,48 +907,58 @@ export function PurchaseOrdersPanel({ accessToken }: { accessToken: string }) {
 
   return (
     <div className="space-y-6" data-testid="purchases-panel">
-      <form onSubmit={onCreate} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <select
-          data-testid="purchase-supplier"
-          className="movvo-input"
-          value={supplierId}
-          onChange={(e) => setSupplierId(e.target.value)}
-          required
-        >
-          <option value="">Fornecedor</option>
-          {suppliers.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <select
-          data-testid="purchase-product"
-          className="movvo-input"
-          value={productId}
-          onChange={(e) => setProductId(e.target.value)}
-          required
-        >
-          <option value="">Produto</option>
-          {products.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <input
-          data-testid="purchase-qty"
-          className="movvo-input"
-          type="number"
-          min={0.001}
-          step={0.001}
-          value={qty}
-          onChange={(e) => setQty(e.target.value)}
-        />
-        <Button type="submit" data-testid="purchase-create">
-          Criar pedido
-        </Button>
-      </form>
+      {canRequest ? (
+        <form onSubmit={onCreate} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <select
+            data-testid="purchase-supplier"
+            className="movvo-input"
+            value={supplierId}
+            onChange={(e) => setSupplierId(e.target.value)}
+            required
+          >
+            <option value="">Fornecedor</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <select
+            data-testid="purchase-product"
+            className="movvo-input"
+            value={productId}
+            onChange={(e) => setProductId(e.target.value)}
+            required
+          >
+            <option value="">Produto</option>
+            {products.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <input
+            data-testid="purchase-qty"
+            className="movvo-input"
+            type="number"
+            min={0.001}
+            step={0.001}
+            value={qty}
+            onChange={(e) => setQty(e.target.value)}
+          />
+          <Button type="submit" data-testid="purchase-create">
+            {canManage ? 'Criar pedido' : 'Solicitar compra'}
+          </Button>
+        </form>
+      ) : (
+        <p className="text-sm text-[var(--muted)]">Sem permissão para solicitar compras.</p>
+      )}
+      {!canManage && canRequest ? (
+        <p className="text-sm text-[var(--muted)]">
+          Suas solicitações ficam com status <strong>requested</strong> até o admin aprovar e
+          receber.
+        </p>
+      ) : null}
 
       {!orders ? (
         <TableSkeleton rows={4} />
@@ -943,8 +978,22 @@ export function PurchaseOrdersPanel({ accessToken }: { accessToken: string }) {
                 <td className="py-2">{o.supplierName || o.supplierId.slice(0, 8)}</td>
                 <td>{o.status}</td>
                 <td>{money(o.total)}</td>
-                <td>
-                  {o.status !== 'received' && o.status !== 'cancelled' ? (
+                <td className="space-x-2">
+                  {canManage && o.status === 'requested' ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      data-testid={`purchase-approve-${o.id}`}
+                      onClick={() => void onApprove(o)}
+                    >
+                      Aprovar
+                    </Button>
+                  ) : null}
+                  {canManage &&
+                  o.status !== 'received' &&
+                  o.status !== 'cancelled' &&
+                  o.status !== 'requested' ? (
                     <Button
                       type="button"
                       size="sm"

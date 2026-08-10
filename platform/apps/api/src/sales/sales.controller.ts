@@ -137,7 +137,7 @@ export class SalesController {
   }
 
   @Get('pipeline')
-  @Permissions('sales.pipeline')
+  @Permissions('sales.pipeline', 'sales.read')
   pipeline(@CurrentAuth() auth: AuthContext) {
     return this.sales.getPipeline(auth);
   }
@@ -194,7 +194,7 @@ export class SalesController {
   }
 
   @Post('enrollments/complete')
-  @Permissions('sales.create')
+  @Permissions('sales.create', 'students.create')
   @ApiOperation({ summary: 'Complete enrollment wizard (student + plan + contract + sign)' })
   completeEnrollment(
     @CurrentUser() user: AuthUser,
@@ -223,7 +223,7 @@ export class SalesController {
   }
 
   @Post('enrollments')
-  @Permissions('sales.create')
+  @Permissions('sales.create', 'students.create')
   createEnrollment(
     @CurrentUser() user: AuthUser,
     @CurrentAuth() auth: AuthContext,

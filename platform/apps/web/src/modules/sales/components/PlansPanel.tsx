@@ -2,15 +2,19 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import type { Plan } from '@movvo/shared';
+import { hasAnyPermission } from '@movvo/shared';
 import { Button } from '@movvo/ui';
 import { salesApi } from '../services/salesApi';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ux/ConfirmProvider';
+import { useAuthNav } from '@/components/auth/AuthNavProvider';
 
 export function PlansPanel({ accessToken }: { accessToken: string }) {
   const { push } = useToast();
   const confirm = useConfirm();
+  const { auth } = useAuthNav();
+  const canManage = auth.isSuperAdmin || hasAnyPermission(auth.permissions, ['sales.plans']);
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [name, setName] = useState('');
   const [durationDays, setDurationDays] = useState(30);
@@ -90,39 +94,45 @@ export function PlansPanel({ accessToken }: { accessToken: string }) {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={onSubmit} className="flex flex-wrap gap-2">
-        <input
-          required
-          placeholder="Nome"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="movvo-input max-w-xs"
-          data-testid="plan-name"
-        />
-        <input
-          type="number"
-          value={durationDays}
-          onChange={(e) => setDurationDays(Number(e.target.value))}
-          className="movvo-input w-28"
-          data-testid="plan-duration"
-        />
-        <input
-          type="number"
-          step="0.01"
-          value={price}
-          onChange={(e) => setPrice(Number(e.target.value))}
-          className="movvo-input w-28"
-          data-testid="plan-price"
-        />
-        <Button type="submit" data-testid="plan-submit">
-          {editingId ? 'Salvar' : 'Adicionar'}
-        </Button>
-        {editingId ? (
-          <Button type="button" variant="secondary" onClick={resetForm} data-testid="plan-cancel-edit">
-            Cancelar
+      {canManage ? (
+        <form onSubmit={onSubmit} className="flex flex-wrap gap-2">
+          <input
+            required
+            placeholder="Nome"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="movvo-input max-w-xs"
+            data-testid="plan-name"
+          />
+          <input
+            type="number"
+            value={durationDays}
+            onChange={(e) => setDurationDays(Number(e.target.value))}
+            className="movvo-input w-28"
+            data-testid="plan-duration"
+          />
+          <input
+            type="number"
+            step="0.01"
+            value={price}
+            onChange={(e) => setPrice(Number(e.target.value))}
+            className="movvo-input w-28"
+            data-testid="plan-price"
+          />
+          <Button type="submit" data-testid="plan-submit">
+            {editingId ? 'Salvar' : 'Adicionar'}
           </Button>
-        ) : null}
-      </form>
+          {editingId ? (
+            <Button type="button" variant="secondary" onClick={resetForm} data-testid="plan-cancel-edit">
+              Cancelar
+            </Button>
+          ) : null}
+        </form>
+      ) : (
+        <p className="text-sm text-[var(--muted)]">
+          Somente visualização — planos cadastrados pelo administrador.
+        </p>
+      )}
       {!plans ? (
         <TableSkeleton />
       ) : (
@@ -134,7 +144,7 @@ export function PlansPanel({ accessToken }: { accessToken: string }) {
                 <th>Duração</th>
                 <th>Valor</th>
                 <th>Ativo</th>
-                <th>Ações</th>
+                {canManage ? <th>Ações</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -144,28 +154,30 @@ export function PlansPanel({ accessToken }: { accessToken: string }) {
                   <td>{p.durationDays} dias</td>
                   <td>{p.price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
                   <td>{p.active ? 'Sim' : 'Não'}</td>
-                  <td>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => startEdit(p)}
-                        data-testid={`edit-plan-${p.id}`}
-                      >
-                        Editar
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="border-[var(--primary)] text-[var(--primary-hover)] hover:bg-[var(--primary)] hover:text-white"
-                        disabled={busyId === p.id}
-                        onClick={() => void onDelete(p)}
-                        data-testid={`delete-plan-${p.id}`}
-                      >
-                        {busyId === p.id ? 'Excluindo…' : 'Excluir'}
-                      </Button>
-                    </div>
-                  </td>
+                  {canManage ? (
+                    <td>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => startEdit(p)}
+                          data-testid={`edit-plan-${p.id}`}
+                        >
+                          Editar
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="border-[var(--primary)] text-[var(--primary-hover)] hover:bg-[var(--primary)] hover:text-white"
+                          disabled={busyId === p.id}
+                          onClick={() => void onDelete(p)}
+                          data-testid={`delete-plan-${p.id}`}
+                        >
+                          {busyId === p.id ? 'Excluindo…' : 'Excluir'}
+                        </Button>
+                      </div>
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

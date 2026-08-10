@@ -8,6 +8,7 @@ export type PosSaleStatus = 'completed' | 'cancelled';
 
 export type PurchaseOrderStatus =
   | 'draft'
+  | 'requested'
   | 'ordered'
   | 'partial'
   | 'received'

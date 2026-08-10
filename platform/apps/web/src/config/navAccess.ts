@@ -168,7 +168,10 @@ export const staffNavGroups: NavGroup[] = navGroups.map((g) => {
           return { ...i, anyOfPermissions: ['pdv.sell'] };
         }
         if (i.href.startsWith('/app/estoque/compras') || i.href.startsWith('/app/estoque/fornecedores')) {
-          return { ...i, anyOfPermissions: ['purchases.read', 'purchases.manage', 'inventory.read'] };
+          return {
+            ...i,
+            anyOfPermissions: ['purchases.read', 'purchases.request', 'purchases.manage'],
+          };
         }
         if (i.href.startsWith('/app/estoque/inventario')) {
           return { ...i, anyOfPermissions: ['inventory.adjust', 'inventory.manage', 'inventory.read'] };
@@ -276,6 +279,9 @@ export function filterNavGroups(auth: NavAuth): NavGroup[] {
       );
       if (professorOnly && group.id === 'relatorios') {
         items = items.filter((item) => PROFESSOR_BI_ALLOWED.has(item.href));
+      }
+      if (isReceptionOnly(auth.roles) && group.id === 'academia') {
+        items = items.filter((item) => !item.href.startsWith('/app/treinos'));
       }
       if (!group.href && items.length === 0) return null;
       return { ...group, items };
@@ -388,6 +394,7 @@ export function isReceptionBlockedPath(pathname: string): boolean {
     '/app/analytics',
     '/app/bi',
     '/app/engagement',
+    '/app/treinos',
   ];
   return blockedPrefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }

@@ -2,11 +2,12 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import type { Plan, PlanType } from '@movvo/shared';
-import { PLAN_TYPE_LABELS } from '@movvo/shared';
+import { PLAN_TYPE_LABELS, hasAnyPermission } from '@movvo/shared';
 import { Button, formatCurrencyBRL } from '@movvo/ui';
 import { matriculasApi } from '../services/matriculasApi';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ux/ConfirmProvider';
+import { useAuthNav } from '@/components/auth/AuthNavProvider';
 
 const PLAN_TYPES = Object.keys(PLAN_TYPE_LABELS) as PlanType[];
 
@@ -26,6 +27,8 @@ const emptyForm = {
 export function PlansPanel({ accessToken }: { accessToken: string }) {
   const { push } = useToast();
   const confirm = useConfirm();
+  const { auth } = useAuthNav();
+  const canManage = hasAnyPermission(auth.permissions, ['sales.plans']) || auth.isSuperAdmin;
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -118,6 +121,7 @@ export function PlansPanel({ accessToken }: { accessToken: string }) {
 
   return (
     <div className="space-y-4" data-testid="matriculas-plans-panel">
+      {canManage ? (
       <form onSubmit={onSubmit} className="grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 md:grid-cols-3">
         <label className="block text-sm">
           <span className="movvo-label">Nome do plano</span>
@@ -230,6 +234,11 @@ export function PlansPanel({ accessToken }: { accessToken: string }) {
           ) : null}
         </div>
       </form>
+      ) : (
+        <p className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm text-[var(--muted)]">
+          Somente visualização — planos cadastrados pelo administrador.
+        </p>
+      )}
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {(plans || []).map((plan) => (
@@ -254,20 +263,22 @@ export function PlansPanel({ accessToken }: { accessToken: string }) {
               Taxa {formatCurrencyBRL(plan.enrollmentFee)} · Fidelidade {plan.fidelityDays}d · Carência{' '}
               {plan.graceDays}d
             </p>
-            <div className="flex gap-2">
-              <Button type="button" size="sm" variant="secondary" onClick={() => startEdit(plan)}>
-                Editar
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="danger"
-                loading={busyId === plan.id}
-                onClick={() => void onDelete(plan)}
-              >
-                Excluir
-              </Button>
-            </div>
+            {canManage ? (
+              <div className="flex gap-2">
+                <Button type="button" size="sm" variant="secondary" onClick={() => startEdit(plan)}>
+                  Editar
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="danger"
+                  loading={busyId === plan.id}
+                  onClick={() => void onDelete(plan)}
+                >
+                  Excluir
+                </Button>
+              </div>
+            ) : null}
           </article>
         ))}
       </div>

@@ -2,14 +2,20 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import type { Lead, LeadSource } from '@movvo/shared';
+import { hasAnyPermission } from '@movvo/shared';
 import { Button, Card } from '@movvo/ui';
 import { salesApi } from '@/modules/sales/services/salesApi';
 import { crmApi } from '../../services/crmApi';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
+import { useAuthNav } from '@/components/auth/AuthNavProvider';
 
 export function LeadForm({ accessToken }: { accessToken: string }) {
   const { push } = useToast();
+  const { auth } = useAuthNav();
+  const canWrite =
+    auth.isSuperAdmin ||
+    hasAnyPermission(auth.permissions, ['sales.create', 'sales.update']);
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [sources, setSources] = useState<LeadSource[]>([]);
   const [fullName, setFullName] = useState('');
@@ -83,6 +89,7 @@ export function LeadForm({ accessToken }: { accessToken: string }) {
 
   return (
     <div className="space-y-6">
+      {canWrite ? (
       <Card>
         <form onSubmit={onCreate} className="grid gap-2 sm:grid-cols-3">
           <input
@@ -148,6 +155,11 @@ export function LeadForm({ accessToken }: { accessToken: string }) {
           </div>
         </form>
       </Card>
+      ) : (
+        <p className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm text-[var(--muted)]">
+          Comercial em modo visualização — cadastro e conversão de leads ficam com a gestão.
+        </p>
+      )}
 
       {!leads ? (
         <TableSkeleton />
@@ -160,7 +172,7 @@ export function LeadForm({ accessToken }: { accessToken: string }) {
                 <th>Contato</th>
                 <th>Objetivo</th>
                 <th>Status</th>
-                <th>Ações</th>
+                {canWrite ? <th>Ações</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -170,18 +182,20 @@ export function LeadForm({ accessToken }: { accessToken: string }) {
                   <td>{l.phone || l.whatsapp || l.email || '—'}</td>
                   <td>{l.interest || '—'}</td>
                   <td>{l.status}</td>
-                  <td>
-                    {l.status !== 'converted' && (
-                      <button
-                        type="button"
-                        disabled={convertingId === l.id}
-                        onClick={() => void onConvert(l.id)}
-                        className="movvo-link text-[var(--gold)] disabled:opacity-50"
-                      >
-                        {convertingId === l.id ? 'Convertendo…' : 'Converter'}
-                      </button>
-                    )}
-                  </td>
+                  {canWrite ? (
+                    <td>
+                      {l.status !== 'converted' && (
+                        <button
+                          type="button"
+                          disabled={convertingId === l.id}
+                          onClick={() => void onConvert(l.id)}
+                          className="movvo-link text-[var(--gold)] disabled:opacity-50"
+                        >
+                          {convertingId === l.id ? 'Convertendo…' : 'Converter'}
+                        </button>
+                      )}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

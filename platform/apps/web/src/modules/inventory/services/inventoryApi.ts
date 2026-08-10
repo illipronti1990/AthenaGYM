@@ -56,6 +56,11 @@ export const inventoryApi = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  approvePurchase: (t: string, id: string) =>
+    apiFetch<PurchaseOrder>(`/inventory/purchases/${id}/approve`, t, {
+      method: 'POST',
+      body: '{}',
+    }),
   receivePurchase: (t: string, id: string, body: Record<string, unknown>) =>
     apiFetch<PurchaseOrder>(`/inventory/purchases/${id}/receive`, t, {
       method: 'POST',

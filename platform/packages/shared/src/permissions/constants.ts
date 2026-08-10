@@ -89,6 +89,7 @@ export const PERMISSION_CODES = [
   'pdv.sell',
   'pdv.cancel',
   'purchases.read',
+  'purchases.request',
   'purchases.manage',
   'admin.read',
   'admin.write',

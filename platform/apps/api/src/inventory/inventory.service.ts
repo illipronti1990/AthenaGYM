@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthContext } from '@movvo/shared';
+import { hasAnyPermission } from '@movvo/shared';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/auth.types';
 import { FinanceService } from '../finance/finance.service';
@@ -399,6 +400,12 @@ export class InventoryService {
   async createPurchaseOrder(user: AuthUser, auth: AuthContext, dto: CreatePurchaseOrderDto) {
     const companyId = this.companyId(auth);
     if (!dto.items?.length) throw new BadRequestException('Informe itens');
+    const canManage = hasAnyPermission(auth.permissions, ['purchases.manage']);
+    const canRequest = hasAnyPermission(auth.permissions, ['purchases.request']);
+    if (!canManage && !canRequest) {
+      throw new ForbiddenException('Missing required permission');
+    }
+    const status = canManage ? 'ordered' : 'requested';
     let total = 0;
     for (const item of dto.items) {
       const product = await this.getProduct(auth, item.productId);
@@ -409,7 +416,7 @@ export class InventoryService {
       company_id: companyId,
       unit_id: dto.unitId || auth.defaultUnitId,
       supplier_id: dto.supplierId,
-      status: 'ordered',
+      status,
       expected_at: dto.expectedAt || null,
       notes: dto.notes || null,
       total: Number(total.toFixed(2)),
@@ -425,7 +432,34 @@ export class InventoryService {
         unit_cost: item.unitCost ?? 0,
       })),
     );
+    await this.audit.log({
+      companyId,
+      userId: user.id,
+      module: 'purchases',
+      action: status === 'requested' ? 'request' : 'create',
+      entity: 'purchase_order',
+      entityId: poId,
+    });
     return this.repo.getPurchaseOrder(companyId, poId);
+  }
+
+  async approvePurchaseOrder(user: AuthUser, auth: AuthContext, purchaseOrderId: string) {
+    const companyId = this.companyId(auth);
+    const po = await this.repo.getPurchaseOrder(companyId, purchaseOrderId);
+    if (!po) throw new NotFoundException('Purchase order not found');
+    if (po.status !== 'requested') {
+      throw new BadRequestException('Somente solicitações (requested) podem ser aprovadas');
+    }
+    await this.repo.updatePurchaseOrder(companyId, purchaseOrderId, { status: 'ordered' });
+    await this.audit.log({
+      companyId,
+      userId: user.id,
+      module: 'purchases',
+      action: 'approve',
+      entity: 'purchase_order',
+      entityId: purchaseOrderId,
+    });
+    return this.repo.getPurchaseOrder(companyId, purchaseOrderId);
   }
 
   async receivePurchase(
@@ -437,8 +471,12 @@ export class InventoryService {
     const companyId = this.companyId(auth);
     const po = await this.repo.getPurchaseOrder(companyId, purchaseOrderId);
     if (!po) throw new NotFoundException('Purchase order not found');
-    if (po.status === 'cancelled' || po.status === 'received') {
-      throw new BadRequestException('Pedido não pode ser recebido');
+    if (po.status === 'cancelled' || po.status === 'received' || po.status === 'requested') {
+      throw new BadRequestException(
+        po.status === 'requested'
+          ? 'Aprove a solicitação antes de receber'
+          : 'Pedido não pode ser recebido',
+      );
     }
     if (!dto.items?.length) throw new BadRequestException('Informe itens');
 
