@@ -309,13 +309,27 @@ async function hardenReceptionPermissions() {
     .maybeSingle();
   if (e4) throw e4;
 
-  const grantIds = [reqPerm?.id, readPerm?.id].filter(Boolean);
+  const { data: invRead, error: e5 } = await admin
+    .from('permissions')
+    .select('id')
+    .eq('code', 'inventory.read')
+    .maybeSingle();
+  if (e5) throw e5;
+
+  const { data: invAdjust, error: e6 } = await admin
+    .from('permissions')
+    .select('id')
+    .eq('code', 'inventory.adjust')
+    .maybeSingle();
+  if (e6) throw e6;
+
+  const grantIds = [reqPerm?.id, readPerm?.id, invRead?.id, invAdjust?.id].filter(Boolean);
   for (const permissionId of grantIds) {
     const { error } = await admin.from('role_permissions').upsert(
       { role_id: ROLE.reception, permission_id: permissionId },
       { onConflict: 'role_id,permission_id' },
     );
-    if (error) console.warn('grant purchase perm:', error.message);
+    if (error) console.warn('grant reception perm:', error.message);
   }
 
   await admin
@@ -323,13 +337,13 @@ async function hardenReceptionPermissions() {
     .update({
       name: 'Recepcionista',
       description:
-        'Atendimento, alunos, check-in, visualização comercial e solicitação de compras — sem treinos, financeiro nem aprovação de compra',
+        'Atendimento, alunos, check-in, inventário físico, visualização comercial e solicitação de compras — sem treinos, financeiro nem aprovação de compra',
     })
     .eq('id', ROLE.reception)
     .is('company_id', null);
 
   console.log(
-    `✓ Reception harden: removidas ${ids.length} permissões sensíveis; purchases.request/read garantidos`,
+    `✓ Reception harden: removidas ${ids.length} permissões sensíveis; purchases + inventory.adjust garantidos`,
   );
 }
 
