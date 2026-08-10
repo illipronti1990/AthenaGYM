@@ -138,7 +138,7 @@ const STUDENT_STEPS: TourStep[] = [
 const RECEPTION_STEPS: TourStep[] = [
   {
     title: 'Bem-vindo à recepção!',
-    body: 'Seu foco é operação do dia: check-in, alunos, matrículas e agenda — sem financeiro.',
+    body: 'Seu foco é operação do dia: check-in, alunos, matrículas e agenda — sem financeiro nem treinos.',
     href: '/app/acesso/checkin',
     image: '/tour/receptionHome.svg',
     imageAlt: 'Exemplo da operação da recepção',
@@ -159,17 +159,17 @@ const RECEPTION_STEPS: TourStep[] = [
   },
   {
     title: '3. Matrícula rápida',
-    body: 'Feche planos e matrículas sem sair do fluxo de atendimento.',
+    body: 'Feche planos e matrículas sem sair do fluxo de atendimento. Planos e Comercial ficam só para consulta.',
     href: '/app/matriculas/nova',
     image: '/tour/receptionEnroll.svg',
     imageAlt: 'Exemplo da matrícula rápida',
   },
   {
-    title: '4. Agenda da unidade',
-    body: 'Veja aulas do dia e oriente alunos sobre horários e salas.',
-    href: '/app/agenda',
-    image: '/tour/trainerAgenda.svg',
-    imageAlt: 'Exemplo da agenda da unidade',
+    title: '4. Solicite compras',
+    body: 'Peça reposição no estoque; o admin aprova e efetua a compra.',
+    href: '/app/estoque/compras',
+    image: '/tour/receptionHome.svg',
+    imageAlt: 'Exemplo de solicitação de compras',
   },
 ];
 
