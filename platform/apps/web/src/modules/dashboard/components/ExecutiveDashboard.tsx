@@ -11,6 +11,7 @@ import {
   PageHeader,
   PageContent,
   pageQualityAttrs,
+  Spinner,
 } from '@movvo/ui';
 import { Settings2 } from 'lucide-react';
 import { dashboardApi } from '../services/dashboardApi';
@@ -32,14 +33,15 @@ import { RankingWidget } from './RankingWidget';
 import { ActivityTimeline } from './ActivityTimeline';
 import { DashboardGrid, type DashboardTile } from './DashboardGrid';
 import { FALLBACK_DASHBOARD_LAYOUT } from '../utils/layout';
+import { LoadingBlock } from '@/components/ux/LoadingBlock';
 
 const RevenueChart = dynamic(() => import('./RevenueChart').then((m) => m.RevenueChart), {
   ssr: false,
-  loading: () => <div className="movvo-card h-48 animate-pulse" />,
+  loading: () => <LoadingBlock label="Carregando gráfico…" className="movvo-card h-48" />,
 });
 const CheckinChart = dynamic(() => import('./CheckinChart').then((m) => m.CheckinChart), {
   ssr: false,
-  loading: () => <div className="movvo-card h-48 animate-pulse" />,
+  loading: () => <LoadingBlock label="Carregando gráfico…" className="movvo-card h-48" />,
 });
 const DashboardCustomizer = dynamic(
   () => import('./DashboardCustomizer').then((m) => m.DashboardCustomizer),
@@ -189,7 +191,15 @@ export function ExecutiveDashboard({
   }
 
   if (query.isLoading && !data) {
-    return <SkeletonDashboard />;
+    return (
+      <div className="movvo-page-loading" data-testid="dashboard-loading">
+        <div className="movvo-page-loading-badge">
+          <Spinner size={22} label="Carregando dashboard…" />
+          <span>Carregando dashboard…</span>
+        </div>
+        <SkeletonDashboard />
+      </div>
+    );
   }
 
   if (query.isError && !data) {

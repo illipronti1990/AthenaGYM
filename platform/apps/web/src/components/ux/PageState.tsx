@@ -7,7 +7,9 @@ import {
   SkeletonDashboard,
   SkeletonForm,
   SkeletonTable,
+  Spinner,
 } from '@movvo/ui';
+import { LoadingBlock } from '@/components/ux/LoadingBlock';
 
 export type PageStateKind =
   | 'ready'
@@ -21,6 +23,7 @@ export type PageStateProps = {
   state: PageStateKind;
   children?: ReactNode;
   skeleton?: 'table' | 'dashboard' | 'form' | 'none';
+  loadingLabel?: string;
   emptyTitle?: string;
   emptyDescription?: string;
   emptyAction?: ReactNode;
@@ -37,6 +40,7 @@ export function PageState({
   state,
   children,
   skeleton = 'table',
+  loadingLabel = 'Carregando…',
   emptyTitle = 'Nada por aqui',
   emptyDescription = 'Não há itens para exibir no momento.',
   emptyAction,
@@ -66,24 +70,22 @@ export function PageState({
   }
 
   if (state === 'loading') {
-    if (skeleton === 'none') return <div className={className} data-testid="page-state-loading" />;
-    if (skeleton === 'dashboard') {
+    if (skeleton === 'none') {
       return (
         <div className={className} data-testid="page-state-loading">
-          <SkeletonDashboard />
-        </div>
-      );
-    }
-    if (skeleton === 'form') {
-      return (
-        <div className={className} data-testid="page-state-loading">
-          <SkeletonForm />
+          <LoadingBlock label={loadingLabel} />
         </div>
       );
     }
     return (
-      <div className={className} data-testid="page-state-loading">
-        <SkeletonTable rows={6} />
+      <div className={`movvo-page-loading ${className || ''}`.trim()} data-testid="page-state-loading">
+        <div className="movvo-page-loading-badge" aria-live="polite">
+          <Spinner size={22} label={loadingLabel} />
+          <span>{loadingLabel}</span>
+        </div>
+        {skeleton === 'dashboard' ? <SkeletonDashboard /> : null}
+        {skeleton === 'form' ? <SkeletonForm /> : null}
+        {skeleton === 'table' ? <SkeletonTable rows={6} /> : null}
       </div>
     );
   }

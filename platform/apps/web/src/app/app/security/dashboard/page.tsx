@@ -1,11 +1,12 @@
 import dynamic from 'next/dynamic';
 import { requireAccessToken } from '@/lib/auth/token';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
+import { RouteLoading } from '@/components/ux/RouteLoading';
 
 const SecurityDashboardPanel = dynamic(
   () =>
     import('@/modules/security/SecurityPanels').then((m) => m.SecurityDashboardPanel),
-  { loading: () => <p className="text-sm text-[var(--muted)]">Carregando…</p> },
+  { loading: () => <RouteLoading label="Carregando segurança…" /> },
 );
 
 export default async function SecurityDashboardPage() {

@@ -10,6 +10,7 @@ export type UiPreferences = {
   widgetsCompact: boolean;
   dateFormat: 'dd/MM/yyyy' | 'yyyy-MM-dd';
   tourCompletedV1: boolean;
+  tourCompletedV2: boolean;
 };
 
 const defaults: UiPreferences = {
@@ -18,6 +19,7 @@ const defaults: UiPreferences = {
   widgetsCompact: false,
   dateFormat: 'dd/MM/yyyy',
   tourCompletedV1: false,
+  tourCompletedV2: false,
 };
 
 export function useUiPreferences() {

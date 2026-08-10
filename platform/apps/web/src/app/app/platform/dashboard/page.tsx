@@ -1,10 +1,11 @@
 import dynamic from 'next/dynamic';
 import { requireAccessToken } from '@/lib/auth/token';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
+import { RouteLoading } from '@/components/ux/RouteLoading';
 
 const SaasDashboardPanel = dynamic(
   () => import('@/modules/saas/SaasPanels').then((m) => m.SaasDashboardPanel),
-  { loading: () => <p className="text-sm text-[var(--muted)]">Carregando…</p> },
+  { loading: () => <RouteLoading label="Carregando dashboard…" /> },
 );
 
 export default async function Page() {

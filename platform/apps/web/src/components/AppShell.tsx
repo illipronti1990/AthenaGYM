@@ -18,6 +18,7 @@ import { MovvoChatWidget } from '@/modules/bi/components/MovvoChatWidget';
 import { useFeatureFlags } from '@/components/FeatureFlagsProvider';
 import { useUiPreferences } from '@/hooks/useUiPreferences';
 import { ProductTour } from '@/components/ux/ProductTour';
+import { LoadingBlock } from '@/components/ux/LoadingBlock';
 
 function ShellInner({
   accessToken,
@@ -29,7 +30,7 @@ function ShellInner({
   userName?: string | null;
 }) {
   const { collapsed } = useLayout();
-  const { studentOnly } = useAuthNav();
+  const { studentOnly, loading: authLoading } = useAuthNav();
   const { enabled } = useFeatureFlags();
   const { prefs } = useUiPreferences();
 
@@ -77,14 +78,18 @@ function ShellInner({
         <Topbar accessToken={accessToken} userName={userName} />
         <main id="movvo-main-content" className="movvo-main" tabIndex={-1}>
           <div className="movvo-main-inner">
-            <PageTransition>{children}</PageTransition>
+            {authLoading ? (
+              <LoadingBlock label="Carregando sua sessão…" className="movvo-loading-block-page" />
+            ) : (
+              <PageTransition>{children}</PageTransition>
+            )}
           </div>
         </main>
         <Footer />
       </div>
       <BottomNavigation items={bottomItems} />
       <CommandPalette accessToken={accessToken} />
-      {!studentOnly ? <ProductTour /> : null}
+      {!studentOnly && !authLoading ? <ProductTour /> : null}
       {enabled('ai') ? <MovvoChatWidget accessToken={accessToken} /> : null}
     </div>
   );

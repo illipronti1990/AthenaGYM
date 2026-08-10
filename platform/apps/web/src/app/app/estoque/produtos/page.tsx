@@ -2,11 +2,12 @@ import dynamic from 'next/dynamic';
 import { Page, PageHeader, PageContent, PageFilters, pageQualityAttrs } from '@movvo/ui';
 import { requireAccessToken } from '@/lib/auth/token';
 import { EstoqueNav } from '@/modules/inventory/components/EstoqueNav';
+import { RouteLoading } from '@/components/ux/RouteLoading';
 
 const ProductsPanel = dynamic(
   () =>
     import('@/modules/inventory/components/InventoryPanels').then((m) => m.ProductsPanel),
-  { loading: () => <p className="text-sm text-[var(--muted)]">Carregando produtos…</p> },
+  { loading: () => <RouteLoading label="Carregando produtos…" /> },
 );
 
 export default async function EstoqueProdutosPage() {

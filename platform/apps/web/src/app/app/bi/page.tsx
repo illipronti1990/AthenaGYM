@@ -3,16 +3,17 @@ import dynamic from 'next/dynamic';
 import { Page, PageHeader, PageContent, PageFilters, pageQualityAttrs } from '@movvo/ui';
 import { requireAccessToken } from '@/lib/auth/token';
 import { BI_LINKS } from '@/modules/bi/utils/biLinks';
+import { RouteLoading } from '@/components/ux/RouteLoading';
 
 const ExecutiveBiPanel = dynamic(
   () =>
     import('@/modules/bi/components/BiPanels').then((m) => m.ExecutiveBiPanel),
-  { loading: () => <p className="text-sm text-[var(--muted)]">Carregando executivo…</p> },
+  { loading: () => <RouteLoading label="Carregando executivo…" /> },
 );
 const InsightsBiPanel = dynamic(
   () =>
     import('@/modules/bi/components/BiPanels').then((m) => m.InsightsBiPanel),
-  { loading: () => <p className="text-sm text-[var(--muted)]">Carregando insights…</p> },
+  { loading: () => <RouteLoading label="Carregando insights…" /> },
 );
 
 export default async function BiHubPage() {
