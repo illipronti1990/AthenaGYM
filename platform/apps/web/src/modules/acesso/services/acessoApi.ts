@@ -7,6 +7,7 @@ import type {
   PartnerHubItem,
   PresenceSnapshot,
 } from '@movvo/shared';
+import { readApiResponse } from '@/lib/http/readApiResponse';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
 
@@ -18,21 +19,7 @@ async function apiFetch<T>(path: string, token: string, init?: RequestInit): Pro
   };
   if (init?.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${API_URL}${path}`, { ...init, headers, cache: 'no-store' });
-  if (!res.ok) {
-    const text = await res.text();
-    let message = `${path} failed (${res.status})`;
-    try {
-      const parsed = JSON.parse(text) as { message?: string | { message?: string }; code?: string };
-      if (typeof parsed.message === 'string') message = parsed.message;
-      else if (parsed.message && typeof parsed.message === 'object' && parsed.message.message) {
-        message = parsed.message.message;
-      }
-    } catch {
-      if (text) message = text.slice(0, 200);
-    }
-    throw new Error(message);
-  }
-  return res.json() as Promise<T>;
+  return readApiResponse<T>(res, path);
 }
 
 export const acessoApi = {

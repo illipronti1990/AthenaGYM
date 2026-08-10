@@ -8,6 +8,7 @@ import type {
   Plan,
   SalesDashboard,
 } from '@movvo/shared';
+import { readApiResponse } from '@/lib/http/readApiResponse';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
 
@@ -25,10 +26,7 @@ async function apiFetch<T>(
     headers['Content-Type'] = 'application/json';
   }
   const res = await fetch(`${API_URL}${path}`, { ...init, headers, cache: 'no-store' });
-  if (!res.ok) {
-    throw new Error(`${path} failed (${res.status}): ${await res.text()}`);
-  }
-  return res.json() as Promise<T>;
+  return readApiResponse<T>(res, path);
 }
 
 export const salesApi = {

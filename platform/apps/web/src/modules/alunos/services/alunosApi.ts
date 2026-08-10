@@ -1,4 +1,5 @@
 import type { StudentListItem, StudentListResponse, Student } from '@movvo/shared';
+import { readApiResponse } from '@/lib/http/readApiResponse';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
 
@@ -24,14 +25,11 @@ async function apiFetch<T>(
   delete rest.companyId;
   delete rest.unitId;
   const res = await fetch(`${API_URL}${path}`, { ...rest, headers, cache: 'no-store' });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`${path} failed (${res.status}): ${text}`);
-  }
   if (res.headers.get('content-type')?.includes('text/csv')) {
+    if (!res.ok) throw new Error(`export failed (${res.status})`);
     return (await res.text()) as T;
   }
-  return res.json() as Promise<T>;
+  return readApiResponse<T>(res, path);
 }
 
 export async function listAlunos(

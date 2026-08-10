@@ -9,6 +9,7 @@ import type {
   StockMovement,
   Supplier,
 } from '@movvo/shared';
+import { readApiResponse } from '@/lib/http/readApiResponse';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
 
@@ -20,11 +21,11 @@ async function apiFetch<T>(path: string, token: string, init?: RequestInit): Pro
   };
   if (init?.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${API_URL}${path}`, { ...init, headers, cache: 'no-store' });
-  if (!res.ok) throw new Error(`${path} failed (${res.status}): ${await res.text()}`);
   if (res.headers.get('content-type')?.includes('text/csv')) {
+    if (!res.ok) throw new Error(`export failed (${res.status})`);
     return (await res.text()) as T;
   }
-  return res.json() as Promise<T>;
+  return readApiResponse<T>(res, path);
 }
 
 export const inventoryApi = {

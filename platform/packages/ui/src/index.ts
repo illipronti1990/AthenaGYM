@@ -25,6 +25,7 @@ export { Navbar } from './Navbar';
 export { SidebarNav, type SidebarItem } from './Sidebar';
 export { Table, Th, Td } from './Table';
 export { ToastProvider, useToast, type ToastTone } from './Toast';
+export { humanizeErrorMessage } from './feedback/humanizeErrorMessage';
 export { Tooltip, TooltipProvider } from './feedback/Tooltip';
 export { ProgressIndicator } from './feedback/ProgressIndicator';
 export { LoadingOverlay } from './feedback/LoadingOverlay';

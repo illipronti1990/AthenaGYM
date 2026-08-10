@@ -8,6 +8,7 @@ import {
   useMemo,
   type ReactNode,
 } from 'react';
+import { humanizeErrorMessage } from './humanizeErrorMessage';
 
 export type ToastTone = 'ok' | 'success' | 'error' | 'warn' | 'warning' | 'info';
 
@@ -16,10 +17,11 @@ const ToastCtx = createContext<{
 } | null>(null);
 
 function pushToast(message: string, tone: ToastTone = 'ok') {
-  if (tone === 'error') toast.error(message);
-  else if (tone === 'warn' || tone === 'warning') toast.warning(message);
-  else if (tone === 'info') toast.info(message);
-  else toast.success(message);
+  const text = tone === 'error' ? humanizeErrorMessage(message) : message;
+  if (tone === 'error') toast.error(text);
+  else if (tone === 'warn' || tone === 'warning') toast.warning(text);
+  else if (tone === 'info') toast.info(text);
+  else toast.success(text);
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {

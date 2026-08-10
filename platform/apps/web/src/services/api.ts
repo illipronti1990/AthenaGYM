@@ -1,4 +1,5 @@
 import type { MeResponse, Role, UserListItem, Profile } from '@movvo/shared';
+import { readApiResponse } from '@/lib/http/readApiResponse';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
 
@@ -25,12 +26,7 @@ async function apiFetch<T>(
   delete rest.companyId;
   delete rest.unitId;
   const res = await fetch(`${API_URL}${path}`, { ...rest, headers, cache: 'no-store' });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`${path} failed (${res.status}): ${text}`);
-  }
-  if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+  return readApiResponse<T>(res, path);
 }
 
 export async function apiGetMe(accessToken: string): Promise<MeResponse> {
@@ -39,8 +35,7 @@ export async function apiGetMe(accessToken: string): Promise<MeResponse> {
 
 export async function apiHealth(): Promise<{ status: string }> {
   const res = await fetch(`${API_URL}/health`, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`Health failed (${res.status})`);
-  return res.json();
+  return readApiResponse(res, '/health');
 }
 
 export async function apiResetPassword(email: string) {

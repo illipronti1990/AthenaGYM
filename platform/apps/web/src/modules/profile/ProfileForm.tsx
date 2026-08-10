@@ -46,7 +46,9 @@ export function ProfileForm({
         body: form,
       });
       if (!res.ok) throw new Error(await res.text());
-      const updated = (await res.json()) as Profile;
+      const text = await res.text();
+      if (!text.trim()) throw new Error('Resposta vazia do servidor ao enviar a foto.');
+      const updated = JSON.parse(text) as Profile;
       setAvatarUrl(updated.avatarUrl || '');
       push('Foto atualizada');
     } catch (err) {

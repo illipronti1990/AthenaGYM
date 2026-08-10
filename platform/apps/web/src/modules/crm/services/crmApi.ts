@@ -10,6 +10,7 @@ import type {
   NpsDashboard,
   Referral,
 } from '@movvo/shared';
+import { readApiResponse } from '@/lib/http/readApiResponse';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
 
@@ -21,11 +22,7 @@ async function apiFetch<T>(path: string, token: string, init?: RequestInit): Pro
   };
   if (init?.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${API_URL}${path}`, { ...init, headers, cache: 'no-store' });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`${path} failed (${res.status}): ${text.slice(0, 200)}`);
-  }
-  return res.json() as Promise<T>;
+  return readApiResponse<T>(res, path);
 }
 
 export type CrmDashboardView = SharedCrmDashboard & {
