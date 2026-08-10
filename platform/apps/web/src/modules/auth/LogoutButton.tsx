@@ -1,19 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
-import { DEV_TOKEN_COOKIE } from '@/lib/auth/constants';
+import { logoutSession } from '@/lib/auth/session-client';
 
 export function LogoutButton() {
   const router = useRouter();
   async function logout() {
-    document.cookie = `${DEV_TOKEN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
-    try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
-    } catch {
-      // ignore
-    }
+    await logoutSession();
     router.push('/login');
     router.refresh();
   }

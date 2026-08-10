@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { authCookieOptions } from '@/lib/auth/cookie-options';
 
 type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
 
@@ -16,7 +17,7 @@ export async function createClient() {
         setAll(cookiesToSet: CookieToSet[]) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options),
+              cookieStore.set(name, value, authCookieOptions(options)),
             );
           } catch {
             // Server Component — ignore

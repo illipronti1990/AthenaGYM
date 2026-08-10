@@ -1,9 +1,9 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { DEV_TOKEN_COOKIE } from '@/lib/auth/constants';
+import { authCookieOptions } from '@/lib/auth/cookie-options';
 
 type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
-
-const DEV_TOKEN_COOKIE = 'movvo_dev_token';
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
@@ -33,11 +33,6 @@ export async function middleware(request: NextRequest) {
 
   if (!supabaseUrl || !anonKey) {
     if (isApp) {
-      if (devAuth && !devToken) {
-        const login = request.nextUrl.clone();
-        login.pathname = '/login';
-        return NextResponse.redirect(login);
-      }
       const login = request.nextUrl.clone();
       login.pathname = '/login';
       return NextResponse.redirect(login);
@@ -54,7 +49,7 @@ export async function middleware(request: NextRequest) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request: { headers: requestHeaders } });
         cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options),
+          response.cookies.set(name, value, authCookieOptions(options)),
         );
       },
     },

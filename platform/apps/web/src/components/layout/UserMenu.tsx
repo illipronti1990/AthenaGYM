@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Avatar, movvoIcons } from '@movvo/ui';
 import { ChevronDown, Moon, Sun } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
-import { DEV_TOKEN_COOKIE } from '@/lib/auth/constants';
+import { logoutSession } from '@/lib/auth/session-client';
 import { useTheme } from '@/components/ThemeProvider';
 
 export function UserMenu({ userName }: { userName?: string | null }) {
@@ -25,12 +24,7 @@ export function UserMenu({ userName }: { userName?: string | null }) {
   }, []);
 
   async function logout() {
-    document.cookie = `${DEV_TOKEN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
-    try {
-      await createClient().auth.signOut();
-    } catch {
-      /* ignore */
-    }
+    await logoutSession();
     router.push('/login');
     router.refresh();
   }

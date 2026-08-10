@@ -4,20 +4,13 @@ import { FormEvent, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/Toast';
-import { DEV_TOKEN_COOKIE } from '@/lib/auth/constants';
 import { LOCKOUT_MS, REMEMBER_KEY } from './constants';
 import { useCapsLock } from './hooks/useCapsLock';
 import { useLoginAttempts } from './hooks/useLoginAttempts';
 
 const DEV_AUTH = process.env.NEXT_PUBLIC_DEV_AUTH === 'true';
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
-
-function setDevTokenCookie(token: string) {
-  const maxAge = 12 * 60 * 60;
-  document.cookie = `${DEV_TOKEN_COOKIE}=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAge}; SameSite=Lax`;
-}
 
 async function reportLoginEvent(payload: {
   email: string;
@@ -83,42 +76,30 @@ export function LoginForm() {
     }
 
     try {
-      if (DEV_AUTH) {
-        const res = await fetch(`${API_URL}/auth/dev-login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
+      // Session cookie is set server-side (HttpOnly + Secure + SameSite=Lax).
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ email, password }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        message?: string;
+      };
+      if (!res.ok) {
+        const result = attempts.registerFailure();
+        const lockMins = Math.ceil(LOCKOUT_MS / 60_000);
+        const msg = result.locked
+          ? `Muitas tentativas. Tente novamente em ${lockMins} minuto(s).`
+          : body.message || 'Email ou senha inválidos.';
+        setError(msg);
+        push(msg, 'error');
+        void reportLoginEvent({
+          email,
+          success: false,
+          reason: result.locked ? 'lockout' : 'invalid_credentials',
         });
-        const body = (await res.json().catch(() => ({}))) as {
-          accessToken?: string;
-          message?: string | string[];
-        };
-        if (!res.ok || !body.accessToken) {
-          const result = attempts.registerFailure();
-          const lockMins = Math.ceil(LOCKOUT_MS / 60_000);
-          const msg = result.locked
-            ? `Muitas tentativas. Tente novamente em ${lockMins} minuto(s).`
-            : 'Email ou senha inválidos.';
-          setError(msg);
-          push(msg, 'error');
-          void reportLoginEvent({ email, success: false, reason: 'invalid_credentials' });
-          return;
-        }
-        setDevTokenCookie(body.accessToken);
-      } else {
-        const supabase = createClient();
-        const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-        if (err) {
-          const result = attempts.registerFailure();
-          const lockMins = Math.ceil(LOCKOUT_MS / 60_000);
-          const msg = result.locked
-            ? `Muitas tentativas. Tente novamente em ${lockMins} minuto(s).`
-            : 'Email ou senha inválidos.';
-          setError(msg);
-          push(msg, 'error');
-          void reportLoginEvent({ email, success: false, reason: err.message });
-          return;
-        }
+        return;
       }
 
       attempts.registerSuccess();

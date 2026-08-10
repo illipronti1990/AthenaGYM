@@ -10,7 +10,13 @@ export async function getAccessToken(): Promise<string | null> {
   if (process.env.NEXT_PUBLIC_DEV_AUTH === 'true') {
     const jar = await cookies();
     const dev = jar.get(DEV_TOKEN_COOKIE)?.value;
-    if (dev) return decodeURIComponent(dev);
+    if (dev) {
+      try {
+        return decodeURIComponent(dev);
+      } catch {
+        return dev;
+      }
+    }
   }
 
   const supabase = await createClient();
