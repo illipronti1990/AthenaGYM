@@ -12,7 +12,10 @@ type CookieOptionInput = Record<string, unknown>;
  * Always overrides weaker flags from upstream SDKs (e.g. @supabase/ssr).
  */
 export function authCookieOptions(overrides: CookieOptionInput = {}): CookieOptionInput {
-  const { httpOnly: _h, secure: _s, sameSite: _ss, ...rest } = overrides;
+  const rest = { ...overrides };
+  delete rest.httpOnly;
+  delete rest.secure;
+  delete rest.sameSite;
   return {
     ...rest,
     path: typeof rest.path === 'string' ? rest.path : '/',
