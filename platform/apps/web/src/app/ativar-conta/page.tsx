@@ -4,7 +4,13 @@ import { ActivateAccountForm } from '@/modules/auth/ActivateAccountForm';
 import { PRODUCT_NAME, PRODUCT_SLOGAN } from '@/app/login/constants';
 import '../login/login.css';
 
-export default function ActivateAccountPage() {
+export default async function ActivateAccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ motivo?: string }>;
+}) {
+  const isReset = (await searchParams).motivo === 'senha';
+
   return (
     <main className="movvo-login-page" style={{ gridTemplateColumns: '1fr' }}>
       <div className="movvo-login-panel" style={{ minHeight: '100vh' }}>
@@ -12,7 +18,7 @@ export default function ActivateAccountPage() {
           <div className="movvo-login-card-head">
             <LogoMovvo tone="mark" size="mark" />
             <h1 id="activate-title" style={{ marginTop: 14, fontSize: '1.35rem', fontWeight: 700 }}>
-              Ativar conta
+              {isReset ? 'Criar nova senha' : 'Ativar conta'}
             </h1>
             <p>
               {PRODUCT_NAME} · {PRODUCT_SLOGAN}

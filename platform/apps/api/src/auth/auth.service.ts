@@ -19,7 +19,6 @@ import {
   ChangePasswordDto,
   DevLoginDto,
   InviteUserDto,
-  ResetPasswordDto,
   UpdateProfileDto,
 } from './dto/auth.dto';
 
@@ -497,14 +496,6 @@ export class AuthService {
     });
 
     return { ok: true };
-  }
-
-  async resetPassword(dto: ResetPasswordDto) {
-    const anon = this.supabase.getAnon();
-    const redirectTo = process.env.PASSWORD_RESET_REDIRECT || 'http://localhost:3000/login';
-    const { error } = await anon.auth.resetPasswordForEmail(dto.email, { redirectTo });
-    if (error) throw new BadRequestException(error.message);
-    return { ok: true, message: 'If the email exists, a reset link was sent' };
   }
 
   async updateProfile(user: AuthUser, dto: UpdateProfileDto) {

@@ -12,8 +12,9 @@ function fakeAdmin(tables: Record<string, Row[]>, authUsers: Array<{ id: string;
     let op: { kind: 'update' | 'none'; patch?: Row } = { kind: 'none' };
     const matched = () => rows.filter((r) => filters.every((f) => f(r)));
     const run = () => {
-      if (op.kind === 'update') matched().forEach((r) => Object.assign(r, op.patch));
-      return matched();
+      const hit = matched();
+      if (op.kind === 'update') hit.forEach((r) => Object.assign(r, op.patch));
+      return hit;
     };
     const q = {
       select: () => q,
@@ -22,7 +23,11 @@ function fakeAdmin(tables: Record<string, Row[]>, authUsers: Array<{ id: string;
       order: () => q,
       limit: () => q,
       update: (patch: Row) => ((op = { kind: 'update', patch }), q),
-      insert: async (row: Row) => (rows.push({ ...row }), { error: null }),
+      gte: (k: string, v: string) => (filters.push((r) => String(r[k]) >= v), q),
+      insert: async (row: Row) => (
+        rows.push({ id: `row${rows.length}`, attempts: 0, created_at: new Date().toISOString(), ...row }),
+        { error: null }
+      ),
       upsert: async (row: Row) => {
         const found = row.id ? rows.find((r) => r.id === row.id) : undefined;
         if (found) Object.assign(found, row);
@@ -133,5 +138,67 @@ describe('issueAccessCodeForAdmin', () => {
     const manager = ctx({ permissions: ['users.create'] });
     await expect(service.issueAccessCodeForAdmin(manager, 'ana@x.com', actor)).rejects.toThrow();
     expect(tables.profiles[0].must_set_password).toBe(false);
+  });
+});
+
+describe('forgot password', () => {
+  const active = { id: 'p1', email: 'ana@x.com', company_id: 'c1', status: 'active', must_set_password: false };
+  const attempt = (code: string) => ({ email: 'ana@x.com', code, password: 'novaSenha1' });
+  const sentCode = (mailer: { send: jest.Mock }) =>
+    String((mailer.send.mock.calls[0] as unknown as [{ html: string }])[0].html.match(/>(\d{6})</)?.[1]);
+  const wrong = (code: string) => (code === '111111' ? '222222' : '111111');
+
+  it('emails a code, keeps the account usable and sets the new password', async () => {
+    const { service, admin, tables, mailer } = setup({ profiles: [{ ...active }] });
+    await service.requestAccessCode(' Ana@X.com ');
+    expect(tables.profiles[0].must_set_password).toBe(false);
+    await service.verifyAccessCode(attempt(sentCode(mailer)));
+    expect(admin.auth.admin.updateUserById).toHaveBeenCalledWith('p1', { password: 'novaSenha1' });
+    await expect(service.verifyAccessCode(attempt(sentCode(mailer)))).rejects.toThrow();
+  });
+
+  it.each([
+    ['unknown', []],
+    ['inactive', [{ ...active, status: 'inactive' }]],
+    ['deleted', [{ ...active, deleted_at: '2026-01-01' }]],
+  ])('answers the same and sends nothing for an %s account', async (_name, profiles) => {
+    const { service, mailer } = setup({ profiles });
+    await expect(service.requestAccessCode('ana@x.com')).resolves.toEqual({ ok: true });
+    expect(mailer.send).not.toHaveBeenCalled();
+  });
+
+  it('refuses a valid code once the account is deactivated', async () => {
+    const { service, admin, tables, mailer } = setup({ profiles: [{ ...active }] });
+    await service.requestAccessCode('ana@x.com');
+    tables.profiles[0].status = 'inactive';
+    await expect(service.verifyAccessCode(attempt(sentCode(mailer)))).rejects.toThrow();
+    expect(admin.auth.admin.updateUserById).not.toHaveBeenCalled();
+  });
+
+  it('waits a minute between codes and stops after five a day', async () => {
+    const { service, tables, mailer } = setup({ profiles: [{ ...active }] });
+    await service.requestAccessCode('ana@x.com');
+    await service.requestAccessCode('ana@x.com');
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 8; i += 1) {
+      tables.access_codes.forEach((r) => (r.created_at = new Date(Date.now() - 120_000).toISOString()));
+      await service.requestAccessCode('ana@x.com');
+    }
+    expect(mailer.send).toHaveBeenCalledTimes(5);
+  });
+
+  it('blocks the code after five wrong guesses, even sent in parallel', async () => {
+    const { service, admin, mailer } = setup({ profiles: [{ ...active }] });
+    await service.requestAccessCode('ana@x.com');
+    const code = sentCode(mailer);
+    const parallel = await Promise.allSettled(
+      Array.from({ length: 20 }, () => service.verifyAccessCode(attempt(wrong(code)))),
+    );
+    expect(parallel.filter((r) => r.status === 'rejected' && /inválido/.test(r.reason.message))).toHaveLength(1);
+    for (let i = 0; i < 4; i += 1) {
+      await expect(service.verifyAccessCode(attempt(wrong(code)))).rejects.toThrow();
+    }
+    await expect(service.verifyAccessCode(attempt(code))).rejects.toThrow();
+    expect(admin.auth.admin.updateUserById).not.toHaveBeenCalled();
   });
 });

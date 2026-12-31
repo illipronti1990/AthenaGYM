@@ -100,6 +100,12 @@ export function LoginForm() {
           });
           return;
         }
+        if (body.code === 'LOGIN_UNAVAILABLE') {
+          const msg = body.message || 'Login indisponível. Tente de novo em alguns minutos.';
+          setError(msg);
+          push(msg, 'error');
+          return;
+        }
         const result = attempts.registerFailure();
         const lockMins = Math.ceil(LOCKOUT_MS / 60_000);
         const msg = result.locked

@@ -19,6 +19,9 @@ export const STUDENT_ROLE_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa8';
 const ACCESS_CODE_TTL_MS = 15 * 60_000;
 const ACCESS_CODE_MAX_ATTEMPTS = 5;
 const ACCESS_CODE_RESEND_MS = 60_000;
+/** Self-service codes per email per day: bounds how many guesses an attacker can buy. */
+const ACCESS_CODE_DAILY_LIMIT = 5;
+const DAY_MS = 24 * 60 * 60_000;
 const AUTH_USERS_PAGE = 200;
 
 /** Account provisioning and the email access-code flow used for first login. */
@@ -259,10 +262,11 @@ export class AccountAccessService {
 
     const { data: profile } = await admin
       .from('profiles')
-      .select('id, must_set_password')
+      .select('id, status')
       .eq('id', row.user_id)
+      .is('deleted_at', null)
       .maybeSingle();
-    if (!profile?.must_set_password) {
+    if (!profile || profile.status === 'inactive') {
       throw new BadRequestException('Código inválido ou expirado');
     }
 
@@ -271,18 +275,25 @@ export class AccountAccessService {
       throw new BadRequestException('Código expirado. Solicite um novo.');
     }
 
-    const attempts = Number(row.attempts || 0) + 1;
-    if (this.hashAccessCode(code) !== String(row.code_hash)) {
-      const patch: Record<string, unknown> = { attempts };
-      if (attempts >= ACCESS_CODE_MAX_ATTEMPTS) {
-        patch.used_at = new Date().toISOString();
-      }
-      await admin.from('access_codes').update(patch).eq('id', row.id);
-      if (attempts >= ACCESS_CODE_MAX_ATTEMPTS) {
-        throw new BadRequestException('Código bloqueado após muitas tentativas. Solicite um novo.');
-      }
-      throw new BadRequestException('Código inválido');
+    // Spend the attempt before comparing, so parallel requests cannot exceed the limit.
+    const used = Number(row.attempts || 0);
+    const attempts = used + 1;
+    const { data: spent, error: spendErr } = await admin
+      .from('access_codes')
+      .update({ attempts })
+      .eq('id', row.id)
+      .eq('attempts', used)
+      .is('used_at', null)
+      .select('id');
+    if (spendErr) throw new BadRequestException(spendErr.message);
+    if (!spent?.length) throw new BadRequestException('Tente novamente.');
+
+    const correct = this.hashAccessCode(code) === String(row.code_hash);
+    if (attempts > ACCESS_CODE_MAX_ATTEMPTS || (!correct && attempts === ACCESS_CODE_MAX_ATTEMPTS)) {
+      await admin.from('access_codes').update({ used_at: new Date().toISOString() }).eq('id', row.id);
+      throw new BadRequestException('Código bloqueado após muitas tentativas. Solicite um novo.');
     }
+    if (!correct) throw new BadRequestException('Código inválido');
 
     const userId = String(row.user_id);
     const { error: pwdErr } = await admin.auth.admin.updateUserById(userId, {
@@ -296,7 +307,7 @@ export class AccountAccessService {
       .eq('id', userId);
     await admin
       .from('access_codes')
-      .update({ used_at: new Date().toISOString(), attempts })
+      .update({ used_at: new Date().toISOString() })
       .eq('id', row.id);
 
     await this.audit.log({
@@ -311,29 +322,33 @@ export class AccountAccessService {
     return { ok: true };
   }
 
-  async resendAccessCode(emailRaw: string) {
+  /**
+   * Public: first access and "forgot my password". The current password keeps working until the
+   * code is used, and the answer never reveals whether the account exists.
+   */
+  async requestAccessCode(emailRaw: string) {
     const email = emailRaw.trim().toLowerCase();
     const admin = this.supabase.getAdmin();
     const { data: profile } = await admin
       .from('profiles')
-      .select('id, email, company_id, must_set_password')
+      .select('id, company_id, status')
       .eq('email', email)
       .is('deleted_at', null)
       .maybeSingle();
-    if (!profile || profile.must_set_password !== true) return { ok: true };
+    if (!profile || profile.status === 'inactive') return { ok: true };
 
-    const { data: latest } = await admin
+    const { data: recent, error } = await admin
       .from('access_codes')
       .select('created_at')
       .eq('email', email)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (latest?.created_at) {
-      const age = Date.now() - new Date(String(latest.created_at)).getTime();
-      if (age < ACCESS_CODE_RESEND_MS) {
-        throw new BadRequestException('Aguarde um minuto para reenviar o código.');
-      }
+      .gte('created_at', new Date(Date.now() - DAY_MS).toISOString());
+    if (error) throw new BadRequestException('Não foi possível enviar o código');
+    const latest = Math.max(0, ...(recent || []).map((r) => Date.parse(String(r.created_at))));
+    if (
+      (recent || []).length >= ACCESS_CODE_DAILY_LIMIT ||
+      Date.now() - latest < ACCESS_CODE_RESEND_MS
+    ) {
+      return { ok: true };
     }
 
     await this.issueAccessCode({

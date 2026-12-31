@@ -64,9 +64,6 @@ const apiOut = {
         .filter((v, i, a) => a.indexOf(v) === i)
         .join(',')
     : api.CORS_ORIGINS || 'http://localhost:3000',
-  PASSWORD_RESET_REDIRECT: webPublic
-    ? `${webPublic}/login`
-    : api.PASSWORD_RESET_REDIRECT || 'http://localhost:3000/login',
 };
 
 const webOut = {
@@ -93,7 +90,7 @@ console.log('');
 console.log('Checklist rápido:');
 console.log(' 1) Domínios: https://movvoerp.com.br  ·  API https://api.movvoerp.com.br');
 console.log(' 2) DNS: nameservers Vercel ou A 76.76.21.21 (ver DEPLOY.md)');
-console.log(' 3) Vercel env: NEXT_PUBLIC_API_URL + CORS_ORIGINS + PASSWORD_RESET_REDIRECT');
+console.log(' 3) Vercel env: NEXT_PUBLIC_API_URL + CORS_ORIGINS');
 console.log(' 4) Supabase Auth Site URL = https://movvoerp.com.br');
 console.log(' 5) Regenerar com URLs oficiais:');
 console.log('    node scripts/prepare-prod-env.mjs https://api.movvoerp.com.br https://movvoerp.com.br');

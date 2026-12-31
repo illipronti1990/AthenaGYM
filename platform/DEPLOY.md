@@ -50,7 +50,6 @@ Painel: https://vercel.com/illipronti1990s-projects/athena-gym/settings/domains
 | `DEV_AUTH_ENABLED` | `false` |
 | `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_JWT_SECRET` | Supabase |
 | `CORS_ORIGINS` | `https://movvoerp.com.br,https://www.movvoerp.com.br,https://athena-gym.vercel.app` |
-| `PASSWORD_RESET_REDIRECT` | `https://movvoerp.com.br/login` |
 | `QR_SIGNING_SECRET` / `FINANCE_WEBHOOK_SECRET` | secrets fortes |
 | `REDIS_URL` | Redis obrigatório em staging/prod (Upstash ou gerenciado); mesmo URL para API cache + worker BullMQ |
 | `WORKER_HEALTH_URL` | URL do health do worker (ex. `https://worker.example.com/health`) — usado em `/health` e `/health/queues` |

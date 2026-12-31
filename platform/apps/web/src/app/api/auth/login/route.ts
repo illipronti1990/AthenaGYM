@@ -89,8 +89,19 @@ export async function POST(request: Request) {
     email: email.trim().toLowerCase(),
     password,
   });
-  if (error) {
+  if (error?.code === 'invalid_credentials') {
     return NextResponse.json({ message: 'Email ou senha inválidos.' }, { status: 401 });
+  }
+  if (error) {
+    // Rate limit or outage: never report it as a wrong password.
+    return NextResponse.json(
+      {
+        message:
+          'O serviço de login está limitado ou indisponível. Sua senha pode estar certa: aguarde alguns minutos e tente de novo.',
+        code: 'LOGIN_UNAVAILABLE',
+      },
+      { status: 503 },
+    );
   }
 
   const { data: sessionData } = await supabase.auth.getUser();

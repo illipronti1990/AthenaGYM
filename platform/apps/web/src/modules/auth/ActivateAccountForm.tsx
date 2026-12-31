@@ -44,7 +44,7 @@ export function ActivateAccountForm() {
         router.push('/login');
         return;
       }
-      push('Conta ativada. Bem-vindo ao Movvo.');
+      push('Senha criada. Bem-vindo ao Movvo.');
       router.push('/app');
       router.refresh();
     } catch (err) {
@@ -62,7 +62,7 @@ export function ActivateAccountForm() {
     setResending(true);
     try {
       await apiResendAccessCode(email.trim().toLowerCase());
-      push('Se o e-mail existir, enviamos um novo código.');
+      push('Se o e-mail tiver uma conta ativa, enviamos um código. Aguarde 1 minuto antes de pedir outro.');
     } catch (err) {
       push(err instanceof Error ? err.message : 'Falha ao reenviar', 'error');
     } finally {

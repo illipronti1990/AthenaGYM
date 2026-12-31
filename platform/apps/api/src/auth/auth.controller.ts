@@ -161,7 +161,7 @@ export class AuthController {
   @ThrottleLimit(3, 60)
   @ApiOperation({ summary: 'Resend access code to email (public)' })
   resendAccessCode(@Body() dto: ResendAccessCodeDto) {
-    return this.accounts.resendAccessCode(dto.email);
+    return this.accounts.requestAccessCode(dto.email);
   }
 
   @Post('access-code/issue')
@@ -190,9 +190,11 @@ export class AuthController {
   }
 
   @Post('reset-password')
-  @ApiOperation({ summary: 'Send password reset email' })
+  @UseGuards(InMemoryRateLimitGuard)
+  @ThrottleLimit(3, 60)
+  @ApiOperation({ summary: 'Email a 6-digit code to create a new password' })
   resetPassword(@Body() dto: ResetPasswordDto) {
-    return this.auth.resetPassword(dto);
+    return this.accounts.requestAccessCode(dto.email);
   }
 
   @Patch('profile')

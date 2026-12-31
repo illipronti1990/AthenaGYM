@@ -2,12 +2,14 @@
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@movvo/ui';
 import { apiResetPassword } from '@/services/api';
 import { useToast } from '@/components/ui/Toast';
 
 export function ForgotPasswordForm() {
   const { push } = useToast();
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -15,10 +17,12 @@ export function ForgotPasswordForm() {
     e.preventDefault();
     setLoading(true);
     try {
-      await apiResetPassword(email);
-      push('Se o e-mail existir, enviamos o link de reset');
+      const normalizedEmail = email.trim().toLowerCase();
+      await apiResetPassword(normalizedEmail);
+      push('Se o e-mail tiver uma conta ativa, enviamos um código de 6 dígitos.');
+      router.push(`/ativar-conta?motivo=senha&email=${encodeURIComponent(normalizedEmail)}`);
     } catch (err) {
-      push(err instanceof Error ? err.message : 'Falha no reset', 'error');
+      push(err instanceof Error ? err.message : 'Não foi possível enviar o código', 'error');
     } finally {
       setLoading(false);
     }
@@ -38,7 +42,7 @@ export function ForgotPasswordForm() {
         />
       </label>
       <Button type="submit" disabled={loading} className="w-full">
-        {loading ? 'Enviando…' : 'Enviar link'}
+        {loading ? 'Enviando…' : 'Enviar código'}
       </Button>
       <Link href="/login" className="movvo-link text-center text-sm text-[var(--gold)]">
         Voltar ao login
