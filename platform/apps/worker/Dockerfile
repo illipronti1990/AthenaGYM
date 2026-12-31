@@ -1,5 +1,5 @@
 # Build context: platform/ (monorepo root)
-FROM node:20-alpine AS base
+FROM node:22-alpine AS base
 RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 WORKDIR /app
 
@@ -11,7 +11,7 @@ RUN pnpm install --frozen-lockfile --filter @movvo/worker...
 RUN pnpm --filter @movvo/shared run build
 RUN pnpm --filter @movvo/worker run build
 
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3011
