@@ -346,6 +346,35 @@ export class SalesRepository {
     return data ? this.mapContract(data as Record<string, unknown>) : null;
   }
 
+  /** The contracts bucket is private: links are signed and expire. Keyed by storage path. */
+  async signContractUrls(paths: string[], expiresIn: number): Promise<Map<string, string>> {
+    if (!paths.length) return new Map();
+    const { data, error } = await this.admin().storage.from('contracts').createSignedUrls(paths, expiresIn);
+    if (error) throw error;
+    return new Map(
+      data.flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl] as [string, string]] : [])),
+    );
+  }
+
+  async getGymIdentity(companyId: string) {
+    const [{ data: s }, { data: c }] = await Promise.all([
+      this.admin()
+        .from('gym_settings')
+        .select('name, cnpj, street, number, district, city, state')
+        .eq('company_id', companyId)
+        .is('deleted_at', null)
+        .maybeSingle(),
+      this.admin().from('companies').select('name, legal_name, document').eq('id', companyId).maybeSingle(),
+    ]);
+    const street = [s?.street, s?.number].filter(Boolean).join(', ');
+    const city = [s?.city, s?.state].filter(Boolean).join('/');
+    return {
+      name: String(s?.name || c?.legal_name || c?.name || 'Academia'),
+      cnpj: (s?.cnpj || c?.document || null) as string | null,
+      address: [street, s?.district, city].filter(Boolean).join(', ') || null,
+    };
+  }
+
   async insertContract(payload: Record<string, unknown>) {
     const { data, error } = await this.admin()
       .from('contracts')

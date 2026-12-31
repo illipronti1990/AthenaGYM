@@ -2,6 +2,9 @@
 
 Migrations live in `migrations/`.
 
+**Banco novo do zero:** aplique antes, em ordem, os arquivos de `cloud/api/sql/`. A migration `0003_students`
+depende da tabela antiga `alunos`. `pnpm test:local` faz esse processo completo em um banco descartável.
+
 Apply via Dashboard SQL Editor or:
 
 ```bash

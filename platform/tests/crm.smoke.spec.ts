@@ -129,7 +129,7 @@ test.describe('CRM G-9 smoke', () => {
     }
 
     // Templates
-    const templates = await request.get(`${API}/templates`, { headers });
+    const templates = await request.get(`${API}/message-templates`, { headers });
     expect([200, 404, 500]).toContain(templates.status());
     if (templates.status() === 200) {
       const list = await templates.json();

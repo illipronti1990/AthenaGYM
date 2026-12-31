@@ -21,3 +21,5 @@ vercel.web.json.bak
 /login.json
 /scripts/sb*.png
 /scripts/supabase-auth-*.png
+# Banco isolado do test:local
+/.local

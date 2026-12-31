@@ -3,9 +3,7 @@ import {
   IsDateString,
   IsNumber,
   IsOptional,
-  IsString,
-  IsUUID,
-  Min,
+  IsString,  Min,
 } from 'class-validator';
 import { IsUuidString } from '../../common/validators/is-uuid-string';
 
@@ -229,7 +227,7 @@ export class CreatePayableDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   supplierId?: string;
 
   @ApiPropertyOptional()
@@ -239,12 +237,12 @@ export class CreatePayableDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   costCenterId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   unitId?: string;
 
   @ApiPropertyOptional()
@@ -274,7 +272,7 @@ export class CreatePayableDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   companyId?: string;
 }
 
@@ -419,7 +417,7 @@ export class CreateSubscriptionDto {
 
 export class CreatePixDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   receivableId!: string;
 
   @ApiPropertyOptional()
@@ -503,7 +501,7 @@ export class CreateCostCenterDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   companyId?: string;
 }
 
@@ -539,7 +537,7 @@ export class ReconciliationImportDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   financialAccountId?: string;
 
   @ApiPropertyOptional()
@@ -549,6 +547,6 @@ export class ReconciliationImportDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   companyId?: string;
 }

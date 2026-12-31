@@ -8,7 +8,7 @@ const DEV_EMAIL = E2E_EMAIL;
 const DEV_PASSWORD = E2E_PASSWORD;
 
 async function login(request: import('@playwright/test').APIRequestContext) {
-  const res = await request.post(`${API}/auth/login`, {
+  const res = await request.post(`${API}/auth/dev-login`, {
     data: { email: DEV_EMAIL, password: DEV_PASSWORD },
   });
   if (!res.ok()) return null;

@@ -203,13 +203,13 @@ export class EngagementController {
 
   // ---------- G-9: Templates ----------
 
-  @Get('templates')
+  @Get('message-templates')
   @Permissions('campaigns.read')
   listTemplates(@CurrentAuth() auth: AuthContext) {
     return this.engagement.listTemplates(auth);
   }
 
-  @Post('templates')
+  @Post('message-templates')
   @Permissions('campaigns.manage')
   createTemplate(
     @CurrentUser() user: AuthUser,
@@ -219,7 +219,7 @@ export class EngagementController {
     return this.engagement.createTemplate(user, auth, dto);
   }
 
-  @Patch('templates/:id')
+  @Patch('message-templates/:id')
   @Permissions('campaigns.manage')
   updateTemplate(
     @CurrentAuth() auth: AuthContext,
@@ -229,7 +229,7 @@ export class EngagementController {
     return this.engagement.updateTemplate(auth, id, dto);
   }
 
-  @Post('templates/:id/send')
+  @Post('message-templates/:id/send')
   @Permissions('campaigns.manage')
   sendTemplate(
     @CurrentAuth() auth: AuthContext,

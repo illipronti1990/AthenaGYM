@@ -213,11 +213,11 @@ export const crmApi = {
       body: '{}',
     }),
 
-  templates: (t: string) => apiFetch<MessageTemplate[]>('/templates', t),
+  templates: (t: string) => apiFetch<MessageTemplate[]>('/message-templates', t),
   createTemplate: (t: string, body: Record<string, unknown>) =>
-    apiFetch<MessageTemplate>('/templates', t, { method: 'POST', body: JSON.stringify(body) }),
+    apiFetch<MessageTemplate>('/message-templates', t, { method: 'POST', body: JSON.stringify(body) }),
   sendTemplate: (t: string, id: string, body: Record<string, unknown>) =>
-    apiFetch<unknown>(`/templates/${id}/send`, t, { method: 'POST', body: JSON.stringify(body) }),
+    apiFetch<unknown>(`/message-templates/${id}/send`, t, { method: 'POST', body: JSON.stringify(body) }),
 
   loyaltyAccount: (t: string, studentId: string) =>
     apiFetch<LoyaltyAccount>(`/loyalty?studentId=${studentId}`, t),

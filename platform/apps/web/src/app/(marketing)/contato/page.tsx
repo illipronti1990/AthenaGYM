@@ -8,10 +8,10 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://movvoerp.com.br/contato' },
 };
 
-const WA = process.env.NEXT_PUBLIC_WHATSAPP_SALES || '5511999999999';
+const WA = (process.env.NEXT_PUBLIC_WHATSAPP_SALES || '').replace(/\D/g, '');
 
 export default function ContatoPage() {
-  const waUrl = `https://wa.me/${WA.replace(/\D/g, '')}?text=${encodeURIComponent('Olá! Quero saber mais sobre o Movvo ERP.')}`;
+  const waUrl = `https://wa.me/${WA}?text=${encodeURIComponent('Olá! Quero saber mais sobre o Movvo ERP.')}`;
 
   return (
     <section className="movvo-mkt-section" data-testid="contato-page">
@@ -22,13 +22,15 @@ export default function ContatoPage() {
           <p className="movvo-mkt-lead">Escolha o canal — ou solicite uma demonstração guiada.</p>
         </header>
         <div className="movvo-mkt-diffs">
-          <article className="movvo-mkt-diff">
-            <h3>WhatsApp</h3>
-            <p>Atendimento comercial rápido.</p>
-            <a href={waUrl} className="movvo-mkt-btn movvo-mkt-btn-primary" target="_blank" rel="noreferrer">
-              Abrir WhatsApp
-            </a>
-          </article>
+          {WA ? (
+            <article className="movvo-mkt-diff">
+              <h3>WhatsApp</h3>
+              <p>Atendimento comercial rápido.</p>
+              <a href={waUrl} className="movvo-mkt-btn movvo-mkt-btn-primary" target="_blank" rel="noreferrer">
+                Abrir WhatsApp
+              </a>
+            </article>
+          ) : null}
           <article className="movvo-mkt-diff">
             <h3>E-mail</h3>
             <p>{MOVVO_PRODUCT.supportEmail}</p>

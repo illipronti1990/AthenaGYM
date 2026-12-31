@@ -292,6 +292,13 @@ export class SalesController {
     return this.sales.listContracts(auth);
   }
 
+  @Get('contracts/gym')
+  @Permissions('sales.create', 'students.create')
+  @ApiOperation({ summary: 'Gym name, CNPJ and address printed on contracts' })
+  gymIdentity(@CurrentAuth() auth: AuthContext) {
+    return this.sales.gymIdentity(auth);
+  }
+
   @Get('contracts/:id')
   @Permissions('sales.contracts')
   getContract(@CurrentAuth() auth: AuthContext, @Param('id') id: string) {

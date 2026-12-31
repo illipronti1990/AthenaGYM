@@ -3,6 +3,7 @@ import type {
   Enrollment,
   EnrollmentCompleteResult,
   EnrollmentEvent,
+  GymIdentity,
   Plan,
   RenewalDueItem,
 } from '@movvo/shared';
@@ -35,6 +36,8 @@ export const matriculasApi = {
     apiFetch<Plan>(`/sales/plans/${id}`, t, { method: 'PATCH', body: JSON.stringify(body) }),
   deletePlan: (t: string, id: string) =>
     apiFetch<{ ok: boolean }>(`/sales/plans/${id}`, t, { method: 'DELETE' }),
+
+  gymIdentity: (t: string) => apiFetch<GymIdentity>('/sales/contracts/gym', t),
 
   enrollments: (t: string) => apiFetch<Enrollment[]>('/sales/enrollments', t),
   getEnrollment: (t: string, id: string) =>

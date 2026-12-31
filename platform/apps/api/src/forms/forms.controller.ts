@@ -62,13 +62,13 @@ export class FormsController {
     return this.forms.getDraft(auth, formKey, entityId);
   }
 
-  @Get('templates')
+  @Get('form-templates')
   @Permissions('students.read', 'workouts.read', 'sales.read')
   templates(@CurrentAuth() auth: AuthContext, @Query('kind') kind?: string) {
     return this.forms.listTemplates(auth, kind);
   }
 
-  @Post('templates')
+  @Post('form-templates')
   @Permissions('students.write', 'workouts.write', 'sales.write')
   createTemplate(@CurrentAuth() auth: AuthContext, @Body() body: CreateTemplateDto) {
     return this.forms.createTemplate(auth, body);

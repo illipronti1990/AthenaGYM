@@ -8,13 +8,14 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { AuthContext, PipelineColumn, SalesDashboard } from '@movvo/shared';
+import type { AuthContext, Contract, PipelineColumn, SalesDashboard } from '@movvo/shared';
 import { calcConversionRate } from '@movvo/shared';
 import { AuditService } from '../audit/audit.service';
 import { AccountAccessService } from '../auth/account-access.service';
 import { AuthUser } from '../auth/auth.types';
 import { FinanceService } from '../finance/finance.service';
 import { MarketingMailer } from '../marketing/marketing.mailer';
+import { buildContractPdf } from '../prints/contract-pdf';
 import { SupabaseService } from '../supabase/supabase.service';
 import {
   CreateActivityDto,
@@ -41,6 +42,12 @@ import type { SalesOutboundPort } from './events/sales.events';
 const DEV_COMPANY = '11111111-1111-1111-1111-111111111111';
 const DEV_UNIT = '22222222-2222-2222-2222-222222222222';
 const DEFAULT_STAGE = 'cccccccc-cccc-cccc-cccc-cccccccccc01';
+
+const SCREEN_LINK_SECONDS = 60 * 60;
+const EMAIL_LINK_SECONDS = 7 * 24 * 60 * 60;
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 @Injectable()
 export class SalesService implements SalesOutboundPort {
@@ -92,30 +99,28 @@ export class SalesService implements SalesOutboundPort {
     to?: string | null;
     studentName?: string | null;
     contractNumber: string;
-    pdfUrl?: string | null;
     companyId: string;
     contractId: string;
   }) {
     const to = (params.to || '').trim().toLowerCase();
     if (!to.includes('@')) return;
     const storagePath = `companies/${params.companyId}/contracts/${params.contractId}.pdf`;
-    let pdfBase64: string | undefined;
-    try {
-      const { data } = await this.supabase.getAdmin().storage.from('contracts').download(storagePath);
-      if (data) {
-        pdfBase64 = Buffer.from(await data.arrayBuffer()).toString('base64');
-      }
-    } catch {
-      /* usa o link público */
-    }
-    const name = params.studentName || 'aluno';
+    const { data, error } = await this.supabase
+      .getAdmin()
+      .storage.from('contracts')
+      .download(storagePath);
+    if (error) throw error;
+    const pdfBase64 = Buffer.from(await data.arrayBuffer()).toString('base64');
+    const link = (await this.repo.signContractUrls([storagePath], EMAIL_LINK_SECONDS)).get(storagePath);
+    const name = escapeHtml(params.studentName || 'aluno');
     const html = this.mailer.wrap(
       'Contrato assinado',
       `<p>Olá, ${name}.</p>
        <p>Seu contrato <strong>${params.contractNumber}</strong> foi assinado com sucesso.</p>
+       <p>O PDF está anexado a este e-mail.</p>
        ${
-         params.pdfUrl
-           ? `<p><a href="${params.pdfUrl}" style="color:#D4AF37">Baixar contrato (PDF)</a></p>`
+         link
+           ? `<p><a href="${link}" style="color:#D4AF37">Baixar contrato (PDF)</a> — link válido por 7 dias.</p>`
            : ''
        }
        <p>Em seguida você recebe outro e-mail com o código para criar sua senha e acessar o portal.</p>`,
@@ -125,9 +130,7 @@ export class SalesService implements SalesOutboundPort {
       to,
       subject: `Contrato assinado — ${params.contractNumber}`,
       html,
-      attachments: pdfBase64
-        ? [{ filename: `contrato-${params.contractNumber}.pdf`, content: pdfBase64 }]
-        : undefined,
+      attachments: [{ filename: `contrato-${params.contractNumber}.pdf`, content: pdfBase64 }],
     });
   }
 
@@ -526,7 +529,6 @@ export class SalesService implements SalesOutboundPort {
             to: studentEmail,
             studentName: dto.signedName || dto.fullName,
             contractNumber: contract.contractNumber,
-            pdfUrl: contract.pdfUrl,
             companyId,
             contractId: contract.id,
           });
@@ -560,8 +562,20 @@ export class SalesService implements SalesOutboundPort {
     };
   }
 
+  /** Replaces the stored link, which points to a private file, with one that opens for an hour. */
+  private async withContractLinks(contracts: Contract[]): Promise<Contract[]> {
+    const pathOf = (c: Contract) => `companies/${c.companyId}/contracts/${c.id}.pdf`;
+    const signed = contracts.filter((c) => c.status === 'signed');
+    const links = await this.repo.signContractUrls(signed.map(pathOf), SCREEN_LINK_SECONDS);
+    return contracts.map((c) => ({ ...c, pdfUrl: links.get(pathOf(c)) || null }));
+  }
+
+  gymIdentity(auth: AuthContext) {
+    return this.repo.getGymIdentity(this.primaryCompany(auth, auth.companyId));
+  }
+
   async listContracts(auth: AuthContext) {
-    return this.repo.listContracts(this.companyIds(auth));
+    return this.withContractLinks(await this.repo.listContracts(this.companyIds(auth)));
   }
 
   async getContract(auth: AuthContext, id: string) {
@@ -676,38 +690,41 @@ export class SalesService implements SalesOutboundPort {
       (studentRow ? String(studentRow.full_name) : null) ||
       lead?.fullName ||
       'Aluno';
-    const studentCpf = studentRow?.cpf ? String(studentRow.cpf) : '—';
-
-    const { buildPdf } = await import('../prints/pdf.util');
-    const pdfBuffer = await buildPdf({
-      title: 'Contrato de Matrícula',
-      subtitle: 'Movvo ERP',
-      lines: [
-        `Contrato nº: ${contract.contractNumber}`,
-        `Aluno: ${studentName}`,
-        `CPF: ${studentCpf}`,
-        `Plano: ${plan.name}`,
-        `Valor: R$ ${Number(plan.price).toFixed(2)}`,
-        `Data: ${new Date().toLocaleDateString('pt-BR')}`,
-        `Assinado em: ${new Date().toISOString()}`,
-        dto.signatureData ? 'Assinatura digital: registrada' : 'Assinatura: carimbo do sistema',
-      ],
-    });
+    const enrollment = await this.repo.getEnrollment(enrollmentId);
+    const signedAt = new Date();
+    const pdfBuffer = await buildContractPdf(
+      {
+        contractNumber: contract.contractNumber,
+        gym: await this.repo.getGymIdentity(contract.companyId),
+        student: { name: studentName, cpf: studentRow?.cpf ? String(studentRow.cpf) : null },
+        plan: {
+          name: plan.name,
+          price: enrollment?.monthlyFee ?? plan.price,
+          enrollmentFee: plan.enrollmentFee,
+          durationDays: plan.durationDays,
+          fidelityDays: plan.fidelityDays,
+        },
+        startDate: enrollment?.startDate || signedAt.toISOString(),
+        endDate: enrollment?.endDate,
+        paymentMethod: enrollment?.paymentMethod,
+      },
+      { name: studentName, signedAt, image: dto.signatureData },
+    );
     const path = `companies/${contract.companyId}/contracts/${contract.id}.pdf`;
     const admin = this.supabase.getAdmin();
-    await admin.storage.from('contracts').upload(path, pdfBuffer, {
+    const { error: uploadError } = await admin.storage.from('contracts').upload(path, pdfBuffer, {
       contentType: 'application/pdf',
       upsert: true,
     });
-    const { data: pub } = admin.storage.from('contracts').getPublicUrl(path);
+    if (uploadError) throw new BadRequestException('Não foi possível salvar o contrato em PDF');
 
     const signed = await this.repo.updateContract(id, {
       status: 'signed',
-      signed_at: new Date().toISOString(),
+      signed_at: signedAt.toISOString(),
       student_id: studentId,
       enrollment_id: enrollmentId,
       storage_path: path,
-      pdf_url: pub.publicUrl,
+      pdf_url: null,
       signature_data: dto.signatureData || null,
       signed_name: studentName,
       signed_ip: dto.signedIp || null,
@@ -743,7 +760,7 @@ export class SalesService implements SalesOutboundPort {
       entityId: id,
     });
 
-    return signed;
+    return (await this.withContractLinks([signed]))[0];
   }
 
   async listRenewalsDue(auth: AuthContext, daysCsv?: string) {

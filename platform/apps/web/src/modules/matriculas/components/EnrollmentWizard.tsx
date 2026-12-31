@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   PLAN_TYPE_LABELS,
+  type GymIdentity,
   type Plan,
   type PlanType,
   type StudentListItem,
@@ -73,6 +74,7 @@ export function EnrollmentWizard({
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [gym, setGym] = useState<GymIdentity | null>(null);
   const [students, setStudents] = useState<StudentListItem[]>([]);
   const [mode, setMode] = useState<'search' | 'new'>('search');
   const [studentId, setStudentId] = useState('');
@@ -90,6 +92,10 @@ export function EnrollmentWizard({
   useUnsavedChanges(dirty && step < STEPS.length - 1);
 
   useEffect(() => {
+    void matriculasApi
+      .gymIdentity(accessToken)
+      .then(setGym)
+      .catch((e) => push(e instanceof Error ? e.message : 'Falha ao carregar o contrato', 'error'));
     void Promise.all([
       matriculasApi.plans(accessToken),
       listAlunos(accessToken, { pageSize: '50' }),
@@ -147,6 +153,11 @@ export function EnrollmentWizard({
   const discountAmount = selectedPlan ? (selectedPlan.price * discountPercent) / 100 : 0;
   const finalPrice = selectedPlan ? Math.max(0, selectedPlan.price - discountAmount) : 0;
 
+  const startDate = new Date().toISOString().slice(0, 10);
+  const endDate = selectedPlan
+    ? new Date(Date.parse(startDate) + selectedPlan.durationDays * 86_400_000).toISOString().slice(0, 10)
+    : null;
+
   function markDirty() {
     setDirty(true);
   }
@@ -159,7 +170,7 @@ export function EnrollmentWizard({
       : step === 1
         ? Boolean(planId)
         : step === 4
-          ? Boolean(signatureData)
+          ? Boolean(gym && signatureData)
           : true;
 
   async function finish() {
@@ -358,13 +369,23 @@ export function EnrollmentWizard({
 
       {step === 4 ? (
         <FormSection title="Contrato e assinatura">
-          <ContractPreview
-            studentName={mode === 'new' ? fullName : selectedStudent?.fullName || '—'}
-            cpf={cpf || '—'}
-            planName={selectedPlan?.name || '—'}
-            price={finalPrice}
-            unitLabel="Unidade atual"
-          />
+          {selectedPlan && gym ? (
+            <ContractPreview
+              data={{
+                gym,
+                student: {
+                  name: mode === 'new' ? fullName : selectedStudent?.fullName || '—',
+                  cpf: mode === 'new' ? cpf : selectedStudent?.cpf,
+                },
+                plan: { ...selectedPlan, price: finalPrice },
+                startDate,
+                endDate,
+                paymentMethod,
+              }}
+            />
+          ) : (
+            <p className="text-sm text-[var(--muted)]">Carregando contrato…</p>
+          )}
           <div className="mt-4">
             <SignaturePad
               label="Assinatura do aluno"

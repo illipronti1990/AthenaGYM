@@ -8,13 +8,12 @@ import {
   IsNumber,
   IsObject,
   IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
+  IsString,  MaxLength,
   Min,
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { IsUuidString } from '../../common/validators/is-uuid-string';
 
 export class CreateReportDto {
   @ApiProperty()
@@ -59,7 +58,7 @@ export class CreateReportDto {
 export class CreateExportDto {
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   reportId?: string;
 
   @ApiProperty({ enum: ['excel', 'pdf', 'csv'] })
@@ -75,7 +74,7 @@ export class CreateExportDto {
 
 export class CreateScheduleDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   reportId!: string;
 
   @ApiProperty({ example: '0 8 * * 1' })
@@ -181,6 +180,6 @@ export class CreateGoalDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   unitId?: string;
 }

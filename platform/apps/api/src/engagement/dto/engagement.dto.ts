@@ -6,9 +6,7 @@ import {
   IsIn,
   IsInt,
   IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
+  IsString,  MaxLength,
   Min,
   IsNumber,
 } from 'class-validator';
@@ -16,7 +14,7 @@ import { IsUuidString } from '../../common/validators/is-uuid-string';
 
 export class CreateNotificationDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   userId!: string;
 
   @ApiProperty()
@@ -57,7 +55,7 @@ export class CreateConversationDto {
 
 export class CreateMessageDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   conversationId!: string;
 
   @ApiProperty()
@@ -174,13 +172,13 @@ export class CreateChallengeDto {
 
 export class JoinChallengeDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   studentId!: string;
 }
 
 export class AwardPointsDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   studentId!: string;
 
   @ApiProperty({ enum: ['checkin', 'workoutComplete', 'referral', 'earlyPayment', 'custom'] })
@@ -205,7 +203,7 @@ export class AiChatDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   studentId?: string;
 }
 
@@ -269,7 +267,7 @@ export class UpdateTemplateDto {
 
 export class SendTemplateDto {
   @ApiProperty({ description: 'Target profile/student ID' })
-  @IsUUID()
+  @IsUuidString()
   recipientId!: string;
 
   @ApiPropertyOptional({ description: 'Variable substitutions' })
@@ -279,17 +277,17 @@ export class SendTemplateDto {
 
 export class CreateReferralDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   referrerStudentId!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   referredLeadId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   referredStudentId?: string;
 
   @ApiPropertyOptional()
@@ -312,7 +310,7 @@ export class RewardReferralDto {
 
 export class EarnLoyaltyDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   studentId!: string;
 
   @ApiProperty({ description: 'Earn rule event slug' })
@@ -322,7 +320,7 @@ export class EarnLoyaltyDto {
 
 export class RedeemLoyaltyDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   studentId!: string;
 
   @ApiProperty()
@@ -359,7 +357,7 @@ export class CreateNpsResponseDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   studentId?: string;
 
   @ApiPropertyOptional({ default: 'app' })

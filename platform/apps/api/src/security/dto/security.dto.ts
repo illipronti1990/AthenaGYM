@@ -1,4 +1,5 @@
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsUuidString } from '../../common/validators/is-uuid-string';
 
 export class MfaCodeDto {
   @IsString()
@@ -21,7 +22,7 @@ export class ConsentDto {
   granted!: boolean;
 
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   subjectUserId?: string;
 
   @IsOptional()
@@ -31,7 +32,7 @@ export class ConsentDto {
 
 export class LgpdSubjectDto {
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   subjectUserId?: string;
 }
 

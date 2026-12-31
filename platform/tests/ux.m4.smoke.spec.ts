@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { loginOnSite, PROFILES } from './helpers/api';
 
 const WEB = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
 
@@ -18,12 +19,8 @@ test.describe('M-4 UX polish smoke', () => {
   });
 
   test('command palette opens with Ctrl+K when authenticated shell available', async ({ page }) => {
+    await loginOnSite(page, PROFILES.admin);
     await page.goto(`${WEB}/app`);
-    await page.waitForURL(/\/(login|app)/, { timeout: 20_000 });
-    if (page.url().includes('/login')) {
-      test.skip(true, 'Auth required for palette');
-      return;
-    }
     await page.keyboard.press('Control+K');
     await expect(page.getByTestId('command-palette')).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Escape');
@@ -31,24 +28,16 @@ test.describe('M-4 UX polish smoke', () => {
   });
 
   test('notifications toggle renders in shell when authenticated', async ({ page }) => {
+    await loginOnSite(page, PROFILES.admin);
     await page.goto(`${WEB}/app`);
-    await page.waitForURL(/\/(login|app)/, { timeout: 20_000 });
-    if (page.url().includes('/login')) {
-      test.skip(true, 'Auth required');
-      return;
-    }
     await expect(page.getByTestId('notifications-toggle')).toBeVisible();
     await page.getByTestId('notifications-toggle').click();
     await expect(page.getByTestId('notification-panel')).toBeVisible();
   });
 
   test('product tour can be skipped when shown', async ({ page }) => {
+    await loginOnSite(page, PROFILES.admin);
     await page.goto(`${WEB}/app`);
-    await page.waitForURL(/\/(login|app)/, { timeout: 20_000 });
-    if (page.url().includes('/login')) {
-      test.skip(true, 'Auth required');
-      return;
-    }
     await page.evaluate(() => {
       localStorage.setItem(
         'movvo_ui_prefs',

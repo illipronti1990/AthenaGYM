@@ -4,9 +4,7 @@ import {
   IsEmail,
   IsNumber,
   IsOptional,
-  IsString,
-  IsUUID,
-  Min,
+  IsString,  Min,
   MinLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
@@ -155,12 +153,12 @@ export class MoveLeadStageDto {
 export class ConvertLeadDto {
   @ApiPropertyOptional({ description: 'Existing studentId to link (optional – creates new if omitted)' })
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   studentId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   planId?: string;
 }
 
@@ -249,7 +247,7 @@ export class CreatePlanDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   companyId?: string;
 }
 
@@ -324,21 +322,21 @@ export class UpdatePlanDto {
 
 export class CreateEnrollmentDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   studentId!: string;
 
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   planId!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   leadId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   trainerId?: string;
 
   @ApiPropertyOptional()
@@ -368,7 +366,7 @@ export class CreateEnrollmentDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   companyId?: string;
 }
 
@@ -519,7 +517,7 @@ export class RenewEnrollmentDto {
 
 export class ChangePlanDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   planId!: string;
 
   @ApiPropertyOptional()
@@ -535,26 +533,26 @@ export class ChangePlanDto {
 
 export class CreateContractDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   planId!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   studentId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   leadId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   enrollmentId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   companyId?: string;
 }

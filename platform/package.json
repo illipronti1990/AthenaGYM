@@ -30,6 +30,8 @@
     "start:web": "pnpm --filter @movvo/web start",
     "test:api": "pnpm --filter @movvo/api test",
     "test:e2e": "playwright test",
+    "test:local": "node scripts/test-local.mjs",
+    "test:prod": "node scripts/smoke-prod.mjs",
     "lighthouse:m4": "pnpm --filter @movvo/web lighthouse:m4",
     "test": "pnpm test:api"
   },

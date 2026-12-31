@@ -1,0 +1,21 @@
+name: Produção no ar
+
+on:
+  schedule:
+    - cron: "0 11 * * *" # 08:00 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Conferir site e API (somente leitura)
+        run: node platform/scripts/smoke-prod.mjs

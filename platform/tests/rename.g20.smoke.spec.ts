@@ -21,7 +21,7 @@ test.describe('G-20 Rename Athena → Movvo smoke', () => {
 
   test('login page shows Movvo brand shell', async ({ page }) => {
     await page.goto(`${WEB}/login`);
-    await expect(page.getByTestId('login-form').or(page.getByTestId('login-card'))).toBeVisible({
+    await expect(page.getByTestId('login-form')).toBeVisible({
       timeout: 20_000,
     });
     const html = await page.content();

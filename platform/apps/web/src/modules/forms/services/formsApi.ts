@@ -43,13 +43,13 @@ export const formsApi = {
   },
   templates(accessToken: string, kind?: string) {
     const q = kind ? `?kind=${encodeURIComponent(kind)}` : '';
-    return apiFetch<FormTemplate[]>(`/templates${q}`, accessToken);
+    return apiFetch<FormTemplate[]>(`/form-templates${q}`, accessToken);
   },
   createTemplate(
     accessToken: string,
     body: { kind: string; name: string; payload: Record<string, unknown> },
   ) {
-    return apiFetch('/templates', accessToken, { method: 'POST', body: JSON.stringify(body) });
+    return apiFetch('/form-templates', accessToken, { method: 'POST', body: JSON.stringify(body) });
   },
   upload(accessToken: string, file: File) {
     const fd = new FormData();

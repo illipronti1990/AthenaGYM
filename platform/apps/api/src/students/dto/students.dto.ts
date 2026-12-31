@@ -5,7 +5,6 @@ import {
   IsIn,
   IsOptional,
   IsString,
-  IsUUID,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -290,7 +289,7 @@ export class ChangeStatusDto {
 
 export class TransferStudentDto {
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   unitId!: string;
 
   @ApiPropertyOptional()

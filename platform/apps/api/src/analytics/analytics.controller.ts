@@ -240,18 +240,4 @@ export class AnalyticsController {
   aiChat(@CurrentAuth() auth: AuthContext, @Body() dto: AiChatDto) {
     return this.analytics.aiChat(auth, dto);
   }
-
-  @Get('crm/risk')
-  @Permissions('predictions.read')
-  @ApiOperation({ summary: 'Churn risk list with next-best-actions' })
-  crmRisk(@CurrentAuth() auth: AuthContext) {
-    return this.analytics.listChurnRisk(auth);
-  }
-
-  @Post('crm/risk/refresh')
-  @Permissions('predictions.run')
-  @ApiOperation({ summary: 'Recompute churn predictions with real data' })
-  crmRiskRefresh(@CurrentAuth() auth: AuthContext, @Body() _body: unknown) {
-    return this.analytics.refreshChurnRisk(auth);
-  }
 }

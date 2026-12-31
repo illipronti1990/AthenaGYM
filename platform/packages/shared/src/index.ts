@@ -21,3 +21,4 @@ export * from './branding/movvo';
 export * from './inventory/types';
 export * from './admin/types';
 export * from './saas/types';
+export * from './contracts/gym-contract';

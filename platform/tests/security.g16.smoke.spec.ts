@@ -35,7 +35,7 @@ test.describe('G-16 Security smoke', () => {
     const res = await request.post(`${API}/auth/login-events`, {
       data: { email: 'security-smoke@example.com', success: false, reason: 'smoke' },
     });
-    expect([200, 401, 429]).toContain(res.status());
+    expect([200, 201, 429]).toContain(res.status());
   });
 
   test('bad token gets 401/403 on security routes', async ({ request }) => {

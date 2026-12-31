@@ -18,7 +18,7 @@ test.describe('IAM smoke', () => {
       data: { email: 'nobody@athena.gym' },
     });
     // 200 when configured; 400 if Supabase env missing in CI — both documentable
-    expect([200, 400, 500]).toContain(res.status());
+    expect([200, 201]).toContain(res.status());
   });
 
   test('users without token get 401', async ({ request }) => {
@@ -30,6 +30,8 @@ test.describe('IAM smoke', () => {
     const res = await request.get(`${API}/health`);
     expect(res.status()).toBe(200);
     const body = await res.json();
-    expect(body.status).toBe('ok');
+    // Redis and the worker are optional locally, so "degraded" is fine; the database is not.
+    expect(body.status).not.toBe('down');
+    expect(body.checks.database.status).toBe('ok');
   });
 });
