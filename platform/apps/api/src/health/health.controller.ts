@@ -77,7 +77,11 @@ export class HealthController {
     try {
       const r = await fetch(workerUrl, { signal: AbortSignal.timeout(2000) });
       const body = await r.json().catch(() => ({}));
-      return { status: r.ok ? 'ok' : 'down', check: 'queues', ...body };
+      return {
+        ...body,
+        status: r.ok && body.redis !== 'error' ? 'ok' : 'down',
+        check: 'queues',
+      };
     } catch (e) {
       return {
         status: 'down',
@@ -148,7 +152,12 @@ export class HealthController {
     if (workerUrl) {
       try {
         const r = await fetch(workerUrl, { signal: AbortSignal.timeout(2000) });
-        checks.worker = { status: r.ok ? 'ok' : 'down' };
+        const body = (await r.json().catch(() => ({}))) as { redis?: string };
+        const redisDown = body.redis === 'error';
+        checks.worker = {
+          status: r.ok && !redisDown ? 'ok' : 'down',
+          error: redisDown ? 'worker cannot use Redis' : undefined,
+        };
       } catch (e) {
         checks.worker = {
           status: 'down',

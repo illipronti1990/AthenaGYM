@@ -22,25 +22,45 @@ const EMAIL_FROM = process.env.MARKETING_EMAIL_FROM || 'Movvo <noreply@movvoerp.
 
 const connection = new IORedis(REDIS_URL, { maxRetriesPerRequest: null });
 
+/**
+ * Each worker keeps asking Redis for work even when idle, and the Redis plan is billed per command.
+ * A new job still wakes its worker at once; these only space out the idle checks.
+ */
+const IDLE_CHECK_SECONDS = 300;
+const workerOptions = {
+  connection,
+  drainDelay: IDLE_CHECK_SECONDS,
+  stalledInterval: IDLE_CHECK_SECONDS * 1000,
+};
+const REDIS_PAUSE_MS = 5 * 60_000;
+const RENEW_HOUR_UTC = 6;
+
 const queues = {
-  outbox: new Queue('outbox-drain', { connection }),
   webhooks: new Queue('webhooks', { connection }),
   charges: new Queue('charges', { connection }),
   emails: new Queue('emails', { connection }),
-  whatsapp: new Queue('whatsapp', { connection }),
   reports: new Queue('reports', { connection }),
-  reminders: new Queue('reminders', { connection }),
-  checkins: new Queue('checkins', { connection }),
-  access: new Queue('access-sync', { connection }),
-  progress: new Queue('progress', { connection }),
   ai: new Queue('ai', { connection }),
-  push: new Queue('push', { connection }),
-  campaigns: new Queue('campaigns', { connection }),
-  analytics: new Queue('analytics', { connection }),
-  predictions: new Queue('predictions', { connection }),
-  warehouse: new Queue('warehouse', { connection }),
   exports: new Queue('exports', { connection }),
 };
+
+/** Last time Redis refused or dropped us; reported by /health. */
+let redisError: { message: string; at: number } | null = null;
+
+function noteRedisError(e: unknown) {
+  const message = e instanceof Error ? e.message : String(e);
+  const repeated = redisError?.message === message && Date.now() - redisError.at < 60_000;
+  if (repeated) return;
+  redisError = { message, at: Date.now() };
+  log('redis error', message);
+}
+
+function redisFailing() {
+  return redisError !== null && Date.now() - redisError.at < REDIS_PAUSE_MS;
+}
+
+connection.on('error', noteRedisError);
+for (const queue of Object.values(queues)) queue.on('error', noteRedisError);
 
 const admin =
   SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
@@ -98,7 +118,7 @@ async function drainOutbox() {
     }
   }
 
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     const id = String(row.id);
     const eventType = String(row.event_type);
     const payload = (row.payload || {}) as Record<string, unknown>;
@@ -122,22 +142,22 @@ async function drainOutbox() {
       } else {
         await queues.emails.add('generic', payload);
       }
-      await admin
+      const { error } = await admin
         .from('outbox_events')
         .update({ status: 'done', processed_at: new Date().toISOString() })
         .eq('id', id);
+      if (error) log(`outbox ${id} not marked as done`, error.message);
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      await admin
+      // Only Redis can fail here, so the events are fine: give them back and try again later.
+      noteRedisError(e);
+      const pending = rows.slice(index).map((r) => String(r.id));
+      const { error } = await admin
         .from('outbox_events')
-        .update({
-          status: 'failed',
-          last_error: message,
-          attempts: Number(row.attempts || 0) + 1,
-        })
-        .eq('id', id);
-      log(`outbox ${id} failed`, message);
-      metrics.jobsFailed += 1;
+        .update({ status: 'pending' })
+        .in('id', pending);
+      if (error) log('outbox release failed', error.message);
+      log('outbox paused — redis refused the job', { released: pending.length });
+      return;
     }
   }
 }
@@ -364,7 +384,7 @@ function startWorkers() {
           log(`webhook retry in ${delayMin}m`, data.deliveryId);
         }
       },
-      { connection },
+      workerOptions,
     ),
   );
 
@@ -376,7 +396,7 @@ function startWorkers() {
         if (job.name === 'renew') await renewDueSubscriptions();
         metrics.jobsCompleted += 1;
       },
-      { connection },
+      workerOptions,
     ),
   );
 
@@ -387,7 +407,7 @@ function startWorkers() {
         await sendEmail(job.data as Record<string, unknown>);
         metrics.jobsCompleted += 1;
       },
-      { connection },
+      workerOptions,
     ),
   );
 
@@ -398,7 +418,7 @@ function startWorkers() {
         await processExport(job.data as Record<string, unknown>);
         metrics.jobsCompleted += 1;
       },
-      { connection },
+      workerOptions,
     ),
   );
 
@@ -409,7 +429,7 @@ function startWorkers() {
         await processReport(job.data as Record<string, unknown>);
         metrics.jobsCompleted += 1;
       },
-      { connection },
+      workerOptions,
     ),
   );
 
@@ -420,47 +440,71 @@ function startWorkers() {
         await processAi(job.data as Record<string, unknown>);
         metrics.jobsCompleted += 1;
       },
-      { connection },
+      workerOptions,
     ),
   );
 
-  const stubQueues = [
-    'whatsapp',
-    'reminders',
-    'checkins',
-    'access-sync',
-    'progress',
-    'push',
-    'campaigns',
-    'analytics',
-    'predictions',
-    'warehouse',
-  ] as const;
-  for (const name of stubQueues) {
-    workers.push(
-      new Worker(
-        name,
-        async (job) => {
-          log(`[${name}] processed`, { job: job.name, id: job.id });
-          metrics.jobsCompleted += 1;
-        },
-        { connection },
-      ),
-    );
-  }
-
-  workers.push(
-    new Worker(
-      'outbox-drain',
-      async () => {
-        await drainOutbox();
-        metrics.jobsCompleted += 1;
-      },
-      { connection },
-    ),
-  );
+  for (const worker of workers) worker.on('error', noteRedisError);
 
   return workers;
+}
+
+let draining = false;
+
+/** Reads the database directly: going through Redis every few seconds used up its monthly quota. */
+async function drainTick() {
+  if (draining || redisFailing()) return;
+  draining = true;
+  try {
+    await drainOutbox();
+  } catch (e) {
+    log('outbox drain failed', e instanceof Error ? e.message : String(e));
+  } finally {
+    draining = false;
+  }
+}
+
+let renewQueuedFor = '';
+
+/**
+ * Queues the daily renewal once per day, also when the worker was asleep at the scheduled hour.
+ * The job id keeps restarts from queueing the same day twice. It is not a delayed job on purpose:
+ * BullMQ checks Redis every 10 seconds while one is waiting.
+ */
+async function renewTick() {
+  const now = new Date();
+  const day = now.toISOString().slice(0, 10);
+  if (renewQueuedFor === day || now.getUTCHours() < RENEW_HOUR_UTC || redisFailing()) return;
+  renewQueuedFor = day;
+  try {
+    await queues.charges.add(
+      'renew',
+      {},
+      {
+        jobId: `renew-${day}`,
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 60_000 },
+        removeOnComplete: 100,
+        removeOnFail: 100,
+      },
+    );
+  } catch (e) {
+    renewQueuedFor = '';
+    noteRedisError(e);
+  }
+}
+
+/** Earlier versions left repeating jobs in Redis; they would keep the workers polling. */
+async function removeOldSchedules() {
+  const outbox = new Queue('outbox-drain', { connection });
+  outbox.on('error', noteRedisError);
+  try {
+    for (const queue of [outbox, queues.charges]) {
+      for (const job of await queue.getRepeatableJobs()) await queue.removeRepeatableByKey(job.key);
+    }
+  } catch (e) {
+    noteRedisError(e);
+  }
 }
 
 function startHealthServer() {
@@ -469,7 +513,8 @@ function startHealthServer() {
       const body = {
         status: 'ok',
         service: 'movvo-worker',
-        redis: REDIS_URL ? 'configured' : 'missing',
+        redis: redisFailing() ? 'error' : 'ok',
+        redisError: redisFailing() ? redisError?.message : undefined,
         metrics,
         ts: new Date().toISOString(),
       };
@@ -542,24 +587,17 @@ async function main() {
   const workers = startWorkers();
   const health = startHealthServer();
 
-  await queues.outbox.add(
-    'tick',
-    {},
-    { repeat: { every: DRAIN_MS }, removeOnComplete: true, removeOnFail: 50 },
-  );
-  await queues.charges.add(
-    'renew',
-    {},
-    {
-      repeat: { pattern: '0 6 * * *' },
-      attempts: 5,
-      backoff: { type: 'exponential', delay: 60_000 },
-      removeOnComplete: true,
-    },
-  );
+  // Not awaited: with Redis out, the worker must stay up and recover by itself.
+  void removeOldSchedules();
+  const timers = [
+    setInterval(() => void drainTick(), DRAIN_MS),
+    setInterval(() => void renewTick(), 60_000),
+  ];
+  void renewTick();
 
   const shutdown = async () => {
     log('shutting down');
+    timers.forEach(clearInterval);
     await Promise.all(workers.map((w) => w.close()));
     health.close();
     await connection.quit();
@@ -569,7 +607,7 @@ async function main() {
   process.on('SIGTERM', () => void shutdown());
 
   log(
-    'Movvo worker online — queues ready (emails/exports/reports/webhooks/ai + stubs)',
+    'Movvo worker online — queues ready (emails/exports/reports/webhooks/charges/ai)',
   );
 }
 
