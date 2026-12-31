@@ -1,5 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
-import type { AuthContext } from '@movvo/shared';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { parsePixKey, type AuthContext } from '@movvo/shared';
 import { AuthUser } from '../auth/auth.types';
 import {
   CreateAccountDto,
@@ -13,6 +13,16 @@ import {
   primaryCompany,
   type FinanceRuntime,
 } from './finance.runtime';
+
+/** Rejects a mistyped key on save, before any student pays to it. */
+function validPixKey(value?: string | null): string | null {
+  if (!value?.trim()) return null;
+  try {
+    return parsePixKey(value).key;
+  } catch (e) {
+    throw new BadRequestException((e as Error).message);
+  }
+}
 
 export function dashboard(rt: FinanceRuntime, auth: AuthContext) {
   return rt.repo.dashboardStats(companyIds(auth));
@@ -35,7 +45,7 @@ export async function createAccount(
     bank_name: dto.bankName,
     agency: dto.agency || null,
     account: dto.account || null,
-    pix_key: dto.pixKey || null,
+    pix_key: validPixKey(dto.pixKey),
     status: 'active',
   });
 }
@@ -54,7 +64,7 @@ export async function updateAccount(
   if (dto.bankName !== undefined) patch.bank_name = dto.bankName;
   if (dto.agency !== undefined) patch.agency = dto.agency || null;
   if (dto.account !== undefined) patch.account = dto.account || null;
-  if (dto.pixKey !== undefined) patch.pix_key = dto.pixKey || null;
+  if (dto.pixKey !== undefined) patch.pix_key = validPixKey(dto.pixKey);
   if (dto.status !== undefined) patch.status = dto.status;
   const updated = await rt.repo.updateAccount(id, patch);
   await rt.audit.log({

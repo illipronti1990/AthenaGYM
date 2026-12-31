@@ -494,8 +494,8 @@ export function SettingsHub({ accessToken }: { accessToken: string }) {
 
       {tab === 'integracoes' && (
         <p className="text-sm text-[var(--muted)]">
-          Integrações (WhatsApp, gateways) serão configuradas aqui. Por enquanto use as contas PIX
-          no financeiro.
+          Cadastre a chave Pix da academia em Financeiro → Configurações: as cobranças caem direto na
+          sua conta. WhatsApp e baixa automática de pagamentos chegam em breve.
         </p>
       )}
 

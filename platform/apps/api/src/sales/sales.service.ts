@@ -12,6 +12,7 @@ import type { AuthContext, Contract, PipelineColumn, SalesDashboard } from '@mov
 import { calcConversionRate } from '@movvo/shared';
 import { AuditService } from '../audit/audit.service';
 import { AccountAccessService } from '../auth/account-access.service';
+import { escapeHtml } from '../common/escape-html';
 import { AuthUser } from '../auth/auth.types';
 import { FinanceService } from '../finance/finance.service';
 import { MarketingMailer } from '../marketing/marketing.mailer';
@@ -45,9 +46,6 @@ const DEFAULT_STAGE = 'cccccccc-cccc-cccc-cccc-cccccccccc01';
 
 const SCREEN_LINK_SECONDS = 60 * 60;
 const EMAIL_LINK_SECONDS = 7 * 24 * 60 * 60;
-
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 @Injectable()
 export class SalesService implements SalesOutboundPort {

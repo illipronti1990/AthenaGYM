@@ -6,28 +6,40 @@ export type FaqItem = {
 
 export const MARKETING_FAQ: FaqItem[] = [
   {
+    id: 'esportes',
+    question: 'Serve para o meu esporte?',
+    answer:
+      'Sim. O Movvo atende academias, boxes de crossfit, lutas, ginástica, pilates, dança, natação e quadras. Você escolhe o tipo de negócio e recebe as modalidades prontas para ajustar.',
+  },
+  {
+    id: 'pix',
+    question: 'Como recebo dos alunos?',
+    answer:
+      'Você cadastra a sua chave Pix e o dinheiro cai direto na sua conta, sem passar pela Movvo. A confirmação do pagamento é feita na recepção; a baixa automática chega em breve.',
+  },
+  {
     id: 'como-funciona',
     question: 'Como funciona?',
     answer:
-      'A Movvo é 100% cloud. Você acessa pelo navegador, configura sua academia e começa a operar alunos, financeiro, agenda e demais módulos sem instalar nada.',
+      'A Movvo é 100% cloud. Você acessa pelo navegador, configura o seu negócio e começa a operar alunos, financeiro, agenda e demais módulos sem instalar nada.',
   },
   {
     id: 'fidelidade',
     question: 'Existe fidelidade?',
     answer:
-      'Os planos comerciais são flexíveis. Na demonstração alinhamos o modelo ideal para o porte da sua academia, sem surpresas.',
+      'Os planos comerciais são flexíveis. Na demonstração alinhamos o modelo ideal para o porte do seu negócio, sem surpresas.',
   },
   {
     id: 'aplicativo',
     question: 'Tem aplicativo?',
     answer:
-      'O ecossistema Movvo inclui experiência do aluno (treinos, check-in, agenda e financeiro). O app faz parte do roadmap e já é apresentado como extensão da plataforma.',
+      'Hoje o aluno usa o portal pelo navegador do celular, com treinos, agenda e evolução. O aplicativo próprio está em desenvolvimento.',
   },
   {
     id: 'wellhub',
     question: 'Integra com Wellhub?',
     answer:
-      'Sim. Wellhub e TotalPass estão entre as integrações disponíveis para o fluxo de check-in e elegibilidade.',
+      'Ainda não. A integração com Wellhub e TotalPass está em desenvolvimento.',
   },
   {
     id: 'multiunidade',

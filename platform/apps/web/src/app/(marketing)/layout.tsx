@@ -5,9 +5,9 @@ import { MarketingAnalytics } from '@/modules/marketing/components/MarketingAnal
 import '@/modules/marketing/marketing.css';
 
 export const metadata: Metadata = {
-  title: 'Movvo ERP — Gestão inteligente para academias',
+  title: 'Movvo ERP — Gestão inteligente para academias, boxes, lutas e estúdios',
   description:
-    'Movimente sua gestão. ERP completo para academias: alunos, financeiro, treinos, agenda, CRM, PDV, estoque e Movvo AI.',
+    'Movimente sua gestão. ERP completo para academias, boxes, lutas e estúdios: alunos, financeiro, treinos, agenda, CRM, PDV, estoque e Movvo AI.',
   alternates: { canonical: 'https://movvoerp.com.br' },
 };
 

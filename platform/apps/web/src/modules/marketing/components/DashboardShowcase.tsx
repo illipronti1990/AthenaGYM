@@ -7,7 +7,7 @@ const TABS = [
   { id: 'charts', label: 'Gráficos', title: 'Tendências claras', body: 'Visualize sazonalidade, planos e performance por unidade.' },
   { id: 'calendar', label: 'Calendário', title: 'Agenda viva', body: 'Aulas, turmas e capacidade lado a lado com a operação.' },
   { id: 'finance', label: 'Financeiro', title: 'Caixa sob controle', body: 'Mensalidades, inadimplência e PDV conectados.' },
-  { id: 'checkins', label: 'Check-ins', title: 'Fluxo na porta', body: 'Picos de acesso e elegibilidade Wellhub/TotalPass.' },
+  { id: 'checkins', label: 'Check-ins', title: 'Fluxo na porta', body: 'Horários de pico, presença e acessos do dia.' },
   { id: 'crm', label: 'CRM', title: 'Pipeline comercial', body: 'Leads, follow-ups e recuperação de alunos.' },
 ] as const;
 

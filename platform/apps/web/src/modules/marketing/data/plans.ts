@@ -22,7 +22,7 @@ export const MARKETING_PLANS: MarketingPlan[] = [
     id: 'start',
     planCode: 'start',
     name: 'Start',
-    tagline: 'Para academias que estão começando a profissionalizar a gestão.',
+    tagline: 'Para negócios que estão começando a profissionalizar a gestão.',
     cta: 'Solicitar demonstração',
     billingReady: true,
   },
@@ -102,9 +102,9 @@ export const PLAN_FEATURE_ROWS: PlanFeatureRow[] = [
   },
   {
     label: 'Aplicativo do aluno',
-    start: 'Roadmap',
-    pro: 'Incluído',
-    enterprise: 'Incluído + custom',
+    start: 'Em breve',
+    pro: 'Em breve',
+    enterprise: 'Em breve',
   },
   {
     label: 'Suporte',
@@ -123,7 +123,7 @@ export const PLAN_FEATURE_ROWS: PlanFeatureRow[] = [
 export const PLAN_FAQ = [
   {
     q: 'Os valores são mensais?',
-    a: 'Sim. Os planos são comerciais sob consulta — na demonstração alinhamos o modelo ideal ao porte da academia.',
+    a: 'Sim. Os planos são comerciais sob consulta — na demonstração alinhamos o modelo ideal ao porte do seu negócio.',
   },
   {
     q: 'Posso migrar de plano depois?',

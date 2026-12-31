@@ -20,6 +20,7 @@ import type {
   PresenceSnapshot,
   Room,
   Schedule,
+  SportPreset,
 } from '@movvo/shared';
 import { SupabaseService } from '../supabase/supabase.service';
 
@@ -269,6 +270,21 @@ export class OperationsRepository {
     const { data, error } = await this.admin().from('modalities').insert(row).select('*').single();
     if (error) throw error;
     return this.mapModality(data as Record<string, unknown>);
+  }
+
+  /** Adds the ones the company does not have yet; existing modalities are left untouched. */
+  async addMissingModalities(companyId: string, rows: SportPreset['modalities']) {
+    const { error } = await this.admin().from('modalities').upsert(
+      rows.map((r) => ({
+        company_id: companyId,
+        name: r.name,
+        slug: r.slug,
+        color: r.color,
+        default_capacity: r.capacity,
+      })),
+      { onConflict: 'company_id,slug', ignoreDuplicates: true },
+    );
+    if (error) throw error;
   }
 
   async updateModality(companyId: string, id: string, patch: Record<string, unknown>) {

@@ -11,6 +11,7 @@ import { getAccessProvider } from '@movvo/sdk-access';
 import type { AuthContext } from '@movvo/shared';
 import {
   canCancelClassReservation,
+  findSportPreset,
   classCancelBlockMessage,
   CLASS_CANCEL_CUTOFF_MINUTES,
   QR_TTL_SECONDS,
@@ -23,6 +24,7 @@ import {
   CreateCheckinDto,
   CheckinByCpfDto,
   CheckinByCodeDto,
+  ApplySportPresetDto,
   CreateModalityDto,
   CreatePartnerAccessRequestDto,
   CreateRoomDto,
@@ -172,6 +174,13 @@ export class OperationsService {
       default_capacity: dto.defaultCapacity ?? 20,
       active: true,
     });
+  }
+
+  async applySportPreset(auth: AuthContext, dto: ApplySportPresetDto) {
+    const preset = findSportPreset(dto.presetId);
+    if (!preset) throw new BadRequestException('Tipo de negócio desconhecido');
+    await this.repo.addMissingModalities(this.companyId(auth), preset.modalities);
+    return this.listModalities(auth);
   }
 
   updateModality(auth: AuthContext, id: string, dto: UpdateModalityDto) {

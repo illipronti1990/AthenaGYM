@@ -8,8 +8,8 @@ export const MOVVO_PRODUCT = {
   domain: 'movvoerp.com.br',
   url: 'https://movvoerp.com.br',
   mission:
-    'Facilitar a gestão das academias através de tecnologia moderna, simples e inteligente.',
-  vision: 'Ser o principal ERP para academias do Brasil.',
+    'Facilitar a gestão de academias, boxes, escolas de luta e estúdios através de tecnologia moderna, simples e inteligente.',
+  vision: 'Ser o principal ERP para negócios de esporte e movimento do Brasil.',
   values: [
     'Simplicidade',
     'Performance',

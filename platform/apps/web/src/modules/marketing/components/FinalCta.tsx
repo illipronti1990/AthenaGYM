@@ -7,7 +7,7 @@ export function FinalCta() {
   return (
     <section className="movvo-mkt-final-cta" data-testid="final-cta">
       <div className="movvo-mkt-container">
-        <h2 className="movvo-mkt-h2">Pronto para transformar a gestão da sua academia?</h2>
+        <h2 className="movvo-mkt-h2">Pronto para transformar a gestão do seu negócio?</h2>
         <Link
           href="/demonstracao"
           className="movvo-mkt-btn movvo-mkt-btn-primary movvo-mkt-btn-lg"

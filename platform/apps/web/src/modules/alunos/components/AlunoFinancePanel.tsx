@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import type { FinanceSubscription, Receivable } from '@movvo/shared';
 import { Button, Card } from '@movvo/ui';
+import { PaymentModal } from '@/modules/finance/components/PaymentModal';
+import { PixModal } from '@/modules/finance/components/PixModal';
 import { financeApi } from '@/modules/finance/services/financeApi';
 import { isReceivableOpen, receivableStatusLabel } from '@/modules/finance/utils/statusLabels';
 import { TableSkeleton } from '@/components/ui/Skeleton';
@@ -41,6 +43,8 @@ export function AlunoFinancePanel({
   const [amount, setAmount] = useState(129);
   const [dueDate, setDueDate] = useState(new Date().toISOString().slice(0, 10));
   const [saving, setSaving] = useState(false);
+  const [payTarget, setPayTarget] = useState<Receivable | null>(null);
+  const [pixTarget, setPixTarget] = useState<Receivable | null>(null);
 
   async function load() {
     try {
@@ -208,19 +212,7 @@ export function AlunoFinancePanel({
                         type="button"
                         variant="secondary"
                         className="!px-2 !py-1 text-xs"
-                        onClick={() =>
-                          void financeApi
-                            .pix(accessToken, r.id)
-                            .then((tx) => {
-                              push(
-                                tx.copyPaste
-                                  ? `PIX gerado: ${tx.copyPaste.slice(0, 48)}…`
-                                  : 'PIX gerado',
-                              );
-                              return load();
-                            })
-                            .catch((e) => push(String(e), 'error'))
-                        }
+                        onClick={() => setPixTarget(r)}
                       >
                         Gerar PIX
                       </Button>
@@ -254,6 +246,25 @@ export function AlunoFinancePanel({
           </ul>
         )}
       </section>
+      <PixModal
+        accessToken={accessToken}
+        receivable={pixTarget}
+        onClose={() => {
+          setPixTarget(null);
+          void load();
+        }}
+        onPaid={(r) => {
+          setPixTarget(null);
+          setPayTarget(r);
+        }}
+      />
+      <PaymentModal
+        open={!!payTarget}
+        accessToken={accessToken}
+        receivable={payTarget}
+        onClose={() => setPayTarget(null)}
+        onSuccess={() => void load()}
+      />
     </div>
   );
 }

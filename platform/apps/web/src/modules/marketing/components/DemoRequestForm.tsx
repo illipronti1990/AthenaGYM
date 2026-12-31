@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { SPORT_PRESETS } from '@movvo/shared';
 import { formatPhoneMask } from '@movvo/ui';
 import { marketingApi } from '../services/marketingApi';
 import { trackEvent } from '../lib/analytics';
@@ -19,6 +20,7 @@ const INTERESTS = [
 type FormState = {
   fullName: string;
   academyName: string;
+  businessType: string;
   city: string;
   state: string;
   email: string;
@@ -34,6 +36,7 @@ type FormState = {
 const INITIAL: FormState = {
   fullName: '',
   academyName: '',
+  businessType: '',
   city: '',
   state: '',
   email: '',
@@ -93,6 +96,7 @@ export function DemoRequestForm({
       const res = await marketingApi.submitDemoRequest({
         fullName: form.fullName.trim(),
         academyName: form.academyName.trim(),
+        businessType: form.businessType || undefined,
         city: form.city.trim(),
         state: form.state.trim() || undefined,
         email: form.email.trim(),
@@ -138,8 +142,18 @@ export function DemoRequestForm({
           <input required data-testid="demo-full-name" value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
         </label>
         <label>
-          Academia
+          Nome do negócio
           <input required data-testid="demo-academy" value={form.academyName} onChange={(e) => set('academyName', e.target.value)} />
+        </label>
+        <label>
+          Tipo de negócio
+          <select data-testid="demo-business" value={form.businessType} onChange={(e) => set('businessType', e.target.value)}>
+            <option value="">Selecione</option>
+            {SPORT_PRESETS.map((p) => (
+              <option key={p.id} value={p.label}>{p.label}</option>
+            ))}
+            <option value="Outro">Outro</option>
+          </select>
         </label>
         <label>
           Cidade

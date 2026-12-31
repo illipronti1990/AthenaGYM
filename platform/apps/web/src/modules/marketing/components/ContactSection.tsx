@@ -11,7 +11,7 @@ export function ContactSection() {
           <p className="movvo-mkt-kicker">Contato</p>
           <h2 className="movvo-mkt-h2">Agende uma demonstração</h2>
           <p className="movvo-mkt-lead">
-            Conte um pouco sobre sua academia. Retornamos com uma demo personalizada.
+            Conte um pouco sobre a sua academia, box ou estúdio. Retornamos com uma demo personalizada.
           </p>
         </header>
         <div className="movvo-mkt-hero-ctas" style={{ justifyContent: 'center' }}>

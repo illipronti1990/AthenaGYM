@@ -6,8 +6,8 @@ export function IntegrationsSection() {
       <div className="movvo-mkt-container">
         <header className="movvo-mkt-section-head">
           <p className="movvo-mkt-kicker">Integrações</p>
-          <h2 className="movvo-mkt-h2">Conectada ao ecossistema da academia</h2>
-          <p className="movvo-mkt-lead">Parceiros disponíveis e roadmap transparente.</p>
+          <h2 className="movvo-mkt-h2">Conectada ao dia a dia do seu negócio</h2>
+          <p className="movvo-mkt-lead">O que já funciona e o que está a caminho, sem promessa vazia.</p>
         </header>
         <div className="movvo-mkt-integrations">
           {MARKETING_INTEGRATIONS.map((item) => (

@@ -253,6 +253,13 @@ export class CreateModalityDto {
   defaultCapacity?: number;
 }
 
+export class ApplySportPresetDto {
+  @ApiProperty({ description: 'SPORT_PRESETS id, e.g. crossfit' })
+  @IsString()
+  @MaxLength(40)
+  presetId!: string;
+}
+
 export class UpdateModalityDto {
   @ApiPropertyOptional()
   @IsOptional()

@@ -213,6 +213,24 @@ export class FinanceRepository {
     return (data || []).map((r) => this.mapAccount(r as Record<string, unknown>));
   }
 
+  async getPixMerchant(companyId: string) {
+    const [settings, company] = await Promise.all([
+      this.admin()
+        .from('gym_settings')
+        .select('name, city')
+        .eq('company_id', companyId)
+        .is('deleted_at', null)
+        .maybeSingle(),
+      this.admin().from('companies').select('name').eq('id', companyId).maybeSingle(),
+    ]);
+    if (settings.error) throw settings.error;
+    if (company.error) throw company.error;
+    return {
+      name: String(settings.data?.name || company.data?.name || 'Academia'),
+      city: (settings.data?.city as string) || null,
+    };
+  }
+
   async insertAccount(row: Record<string, unknown>) {
     const { data, error } = await this.admin().from('financial_accounts').insert(row).select('*').single();
     if (error) throw error;

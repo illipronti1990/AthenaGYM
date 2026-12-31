@@ -45,6 +45,7 @@ export class TenantsController {
       legalName?: string;
       document?: string;
       planCode?: string;
+      sportPreset?: string;
     },
   ) {
     return this.tenants.create(auth, user, body);

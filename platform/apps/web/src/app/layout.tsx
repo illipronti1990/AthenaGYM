@@ -1,27 +1,28 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, JetBrains_Mono, Sora } from 'next/font/google';
+import localFont from 'next/font/local';
 import { Providers } from '@/components/Providers';
 import './globals.css';
 
-const sora = Sora({
-  subsets: ['latin'],
+// Self-hosted: downloading from Google Fonts at build time made builds fail whenever Google misbehaved.
+const sora = localFont({
+  src: './fonts/sora-latin.woff2',
   variable: '--font-display',
   display: 'swap',
-  weight: ['600', '700', '800'],
+  weight: '600 800',
 });
 
-const inter = Inter({
-  subsets: ['latin'],
+const inter = localFont({
+  src: './fonts/inter-latin.woff2',
   variable: '--font-body',
   display: 'swap',
-  weight: ['400', '500', '600', '700'],
+  weight: '400 700',
 });
 
-const jetbrains = JetBrains_Mono({
-  subsets: ['latin'],
+const jetbrains = localFont({
+  src: './fonts/jetbrains-mono-latin.woff2',
   variable: '--font-mono',
   display: 'swap',
-  weight: ['400', '500', '600'],
+  weight: '400 600',
 });
 
 export const metadata: Metadata = {
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
     default: 'Movvo ERP',
     template: '%s',
   },
-  description: 'Movimente sua gestão. — ERP completo para academias.',
+  description: 'Movimente sua gestão. — ERP completo para academias, boxes, lutas e estúdios.',
   applicationName: 'Movvo ERP',
   manifest: '/brand/manifest.webmanifest',
   icons: {

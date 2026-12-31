@@ -450,7 +450,7 @@ export function SettingsPanel({ accessToken }: { accessToken: string }) {
         bankName: bankName.trim(),
         agency: agency.trim() || undefined,
         account: account.trim() || undefined,
-        pixKey: pixKey.trim() || undefined,
+        pixKey: pixKey.trim(),
       };
       if (editingId) {
         await financeApi.updateAccount(accessToken, editingId, body);
@@ -520,8 +520,11 @@ export function SettingsPanel({ accessToken }: { accessToken: string }) {
               value={pixKey}
               onChange={(e) => setPixKey(e.target.value)}
               className="movvo-input mt-1"
-              placeholder="E-mail, CPF, telefone ou aleatória"
+              placeholder="000.000.000-00, +55 11 91234-5678, e-mail…"
             />
+            <span className="mt-1 block text-xs text-[var(--muted)]">
+              O dinheiro das cobranças por Pix cai direto nesta chave. Confira antes de salvar.
+            </span>
           </label>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={saving}>

@@ -91,6 +91,11 @@ export const operationsApi = {
   modalities: (t: string) => apiFetch<Modality[]>('/modalities', t),
   createModality: (t: string, body: Record<string, unknown>) =>
     apiFetch<Modality>('/modalities', t, { method: 'POST', body: JSON.stringify(body) }),
+  applySportPreset: (t: string, presetId: string) =>
+    apiFetch<Modality[]>('/modalities/preset', t, {
+      method: 'POST',
+      body: JSON.stringify({ presetId }),
+    }),
   updateModality: (t: string, id: string, body: Record<string, unknown>) =>
     apiFetch<Modality>(`/modalities/${id}`, t, { method: 'PATCH', body: JSON.stringify(body) }),
   classes: (t: string) => apiFetch<Schedule[]>('/classes', t),

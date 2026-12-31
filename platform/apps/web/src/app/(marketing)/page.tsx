@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import dynamic from 'next/dynamic';
 import { MarketingHero } from '@/modules/marketing/components/MarketingHero';
 import { ModulesGrid } from '@/modules/marketing/components/ModulesGrid';
+import { SportsSection } from '@/modules/marketing/components/SportsSection';
 import { FinalCta } from '@/modules/marketing/components/FinalCta';
 import { ContactSection } from '@/modules/marketing/components/ContactSection';
 
@@ -32,12 +33,12 @@ const FaqSection = dynamic(() =>
 );
 
 export const metadata: Metadata = {
-  title: 'Movvo ERP — A gestão inteligente para academias que querem crescer',
+  title: 'Movvo ERP — Gestão inteligente para academias, boxes, lutas e estúdios',
   description:
-    'Gerencie alunos, financeiro, treinos, agenda, CRM, PDV, estoque e muito mais em uma única plataforma.',
+    'Sistema de gestão para academia, crossfit, lutas, ginástica, pilates, dança, natação e quadra: alunos, turmas, financeiro, Pix, CRM e estoque em um só lugar.',
   openGraph: {
     title: 'Movvo ERP',
-    description: 'A gestão inteligente para academias que querem crescer.',
+    description: 'A gestão inteligente para academias, boxes, lutas e estúdios que querem crescer.',
     url: 'https://movvoerp.com.br',
     images: [{ url: '/brand/social-preview.png', width: 1200, height: 630 }],
   },
@@ -71,7 +72,7 @@ const jsonLd = {
         description: 'Sob consulta',
       },
       description:
-        'ERP completo para academias: alunos, financeiro, treinos, agenda, CRM, PDV, estoque e IA.',
+        'ERP completo para academias, boxes, lutas e estúdios: alunos, financeiro, treinos, agenda, CRM, PDV, estoque e IA.',
       url: 'https://movvoerp.com.br',
     },
   ],
@@ -85,6 +86,7 @@ export default function MarketingHomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <MarketingHero />
+      <SportsSection />
       <ModulesGrid />
       <DashboardShowcase />
       <IntegrationsSection />

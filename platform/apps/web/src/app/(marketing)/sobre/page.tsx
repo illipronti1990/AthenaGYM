@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { MOVVO_PRODUCT } from '@movvo/shared';
 
 export const metadata: Metadata = {
-  title: 'Sobre a Movvo — ERP para academias',
+  title: 'Sobre a Movvo — ERP para academias, boxes, lutas e estúdios',
   description: `${MOVVO_PRODUCT.mission} ${MOVVO_PRODUCT.vision}`,
   alternates: { canonical: 'https://movvoerp.com.br/sobre' },
 };

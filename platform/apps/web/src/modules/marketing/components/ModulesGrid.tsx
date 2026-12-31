@@ -8,7 +8,7 @@ export function ModulesGrid() {
           <p className="movvo-mkt-kicker">Recursos</p>
           <h2 className="movvo-mkt-h2">Módulos do sistema</h2>
           <p className="movvo-mkt-lead">
-            Tudo que a academia precisa para operar, crescer e decidir com dados.
+            Tudo que o seu negócio precisa para operar, crescer e decidir com dados.
           </p>
         </header>
         <div className="movvo-mkt-modules">

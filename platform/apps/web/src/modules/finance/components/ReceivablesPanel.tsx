@@ -26,6 +26,7 @@ import {
   receivableStatusLabel,
 } from '../utils/statusLabels';
 import { PaymentModal } from './PaymentModal';
+import { PixModal } from './PixModal';
 import { useToast } from '@/components/ui/Toast';
 import { ExportButtons } from '@/modules/polish/components/ExportButtons';
 import { useDataGridPrefs } from '@/modules/datagrid/hooks/useDataGridPrefs';
@@ -78,6 +79,7 @@ export function ReceivablesPanel({ accessToken }: { accessToken: string }) {
   const [dueDate, setDueDate] = useState(todayIso());
   const [saving, setSaving] = useState(false);
   const [payTarget, setPayTarget] = useState<Receivable | null>(null);
+  const [pixTarget, setPixTarget] = useState<Receivable | null>(null);
 
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -276,6 +278,18 @@ export function ReceivablesPanel({ accessToken }: { accessToken: string }) {
         onClose={() => setPayTarget(null)}
         onSuccess={() => void load()}
       />
+      <PixModal
+        accessToken={accessToken}
+        receivable={pixTarget}
+        onClose={() => {
+          setPixTarget(null);
+          void load();
+        }}
+        onPaid={(r) => {
+          setPixTarget(null);
+          setPayTarget(r);
+        }}
+      />
       <Form onSubmit={onCreate} data-testid="receivable-create-form">
         <FormSection title="Nova cobrança" description="Recebimento rápido na recepção.">
           <FormRow cols={3}>
@@ -375,15 +389,7 @@ export function ReceivablesPanel({ accessToken }: { accessToken: string }) {
             id: 'pix',
             label: 'Gerar PIX',
             hidden: (r) => !isReceivableOpen(String(r.status)),
-            onClick: (r) => {
-              void financeApi
-                .pix(accessToken, r.id)
-                .then((tx) => {
-                  push(`PIX: ${tx.copyPaste?.slice(0, 40)}…`);
-                  return load();
-                })
-                .catch((e) => push(String(e), 'error'));
-            },
+            onClick: (r) => setPixTarget(r),
           },
           {
             id: 'cancel',

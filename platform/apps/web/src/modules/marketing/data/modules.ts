@@ -7,7 +7,7 @@ import {
   Handshake,
   ScanLine,
   Activity,
-  Ticket,
+  QrCode,
   BarChart3,
   Sparkles,
   Package,
@@ -37,7 +37,7 @@ export const MARKETING_MODULES: MarketingModule[] = [
   {
     id: 'agenda',
     title: 'Agenda',
-    description: 'Aulas, horários e ocupação da academia em tempo real.',
+    description: 'Turmas, modalidades, vagas e ocupação em tempo real.',
     icon: CalendarDays,
   },
   {
@@ -59,16 +59,16 @@ export const MARKETING_MODULES: MarketingModule[] = [
     icon: ScanLine,
   },
   {
-    id: 'wellhub',
-    title: 'Wellhub',
-    description: 'Integração nativa para check-ins e elegibilidade.',
+    id: 'modalidades',
+    title: 'Modalidades',
+    description: 'Musculação, crossfit, lutas, dança, natação e o que mais você oferecer.',
     icon: Activity,
   },
   {
-    id: 'totalpass',
-    title: 'TotalPass',
-    description: 'Validação e operação alinhadas ao seu fluxo diário.',
-    icon: Ticket,
+    id: 'pix',
+    title: 'Cobrança por Pix',
+    description: 'QR Code com a sua chave: o dinheiro cai direto na sua conta.',
+    icon: QrCode,
   },
   {
     id: 'bi',
@@ -79,7 +79,7 @@ export const MARKETING_MODULES: MarketingModule[] = [
   {
     id: 'ai',
     title: 'Movvo AI',
-    description: 'Assistente inteligente para gestão e operação da academia.',
+    description: 'Assistente inteligente para a gestão e a operação do dia.',
     icon: Sparkles,
   },
   {

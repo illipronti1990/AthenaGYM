@@ -27,6 +27,7 @@ import {
   CheckinByCpfDto,
   CopyWeekDto,
   CreateCheckinDto,
+  ApplySportPresetDto,
   CreateModalityDto,
   CreatePartnerAccessRequestDto,
   CreateRoomDto,
@@ -280,6 +281,13 @@ export class OperationsController {
   @Permissions('operations.create')
   createModality(@CurrentAuth() auth: AuthContext, @Body() dto: CreateModalityDto) {
     return this.ops.createModality(auth, dto);
+  }
+
+  @Post('modalities/preset')
+  @Permissions('operations.create')
+  @ApiOperation({ summary: 'Add the ready-made modalities of a sport' })
+  applySportPreset(@CurrentAuth() auth: AuthContext, @Body() dto: ApplySportPresetDto) {
+    return this.ops.applySportPreset(auth, dto);
   }
 
   @Patch('modalities/:id')

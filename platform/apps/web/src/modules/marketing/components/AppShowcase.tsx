@@ -1,8 +1,7 @@
 const APP_FEATURES = [
   { title: 'Treinos', desc: 'Acompanhe a ficha onde estiver.' },
-  { title: 'Check-in', desc: 'QR Code na porta da academia.' },
   { title: 'Agenda', desc: 'Aulas e horários na palma da mão.' },
-  { title: 'Financeiro', desc: 'Mensalidades e status em um toque.' },
+  { title: 'Evolução', desc: 'Avaliações e progresso em um só lugar.' },
 ] as const;
 
 export function AppShowcase() {
@@ -10,10 +9,10 @@ export function AppShowcase() {
     <section className="movvo-mkt-section" data-testid="app-showcase">
       <div className="movvo-mkt-container movvo-mkt-app">
         <div className="movvo-mkt-app-copy">
-          <p className="movvo-mkt-kicker">Aplicativo</p>
+          <p className="movvo-mkt-kicker">Portal do aluno</p>
           <h2 className="movvo-mkt-h2">Experiência do aluno no bolso</h2>
           <p className="movvo-mkt-lead">
-            Parte do ecossistema Movvo — treinos, check-in, agenda e financeiro no mesmo fluxo.
+            Funciona no navegador do celular, sem instalar nada. O aplicativo próprio chega em breve.
           </p>
           <ul className="movvo-mkt-app-list">
             {APP_FEATURES.map((f) => (
@@ -32,12 +31,12 @@ export function AppShowcase() {
               <strong>Hoje · 18:30</strong>
             </div>
             <div className="movvo-mkt-phone-card">
-              <span>Check-in</span>
-              <strong>QR pronto</strong>
+              <span>Próxima aula</span>
+              <strong>Amanhã · 07:00</strong>
             </div>
             <div className="movvo-mkt-phone-card is-muted">
-              <span>Mensalidade</span>
-              <strong>Em dia</strong>
+              <span>Evolução</span>
+              <strong>Avaliação em dia</strong>
             </div>
           </div>
         </div>

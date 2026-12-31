@@ -3,6 +3,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1
 export type DemoRequestPayload = {
   fullName: string;
   academyName: string;
+  businessType?: string;
   city: string;
   state?: string;
   email: string;
@@ -46,6 +47,7 @@ export const marketingApi = {
       body: JSON.stringify({
         fullName: body.fullName,
         academyName: body.academyName,
+        businessType: body.businessType,
         city: body.city,
         state: body.state,
         email: body.email,

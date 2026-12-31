@@ -69,10 +69,9 @@ export class StubPaymentProvider implements PaymentProvider {
   }
 }
 
-/** Asaas sandbox adapter — falls back to stub behavior if ASAAS_API_KEY missing for create; webhook HMAC uses ASAAS_WEBHOOK_TOKEN */
+/** Asaas adapter. Needs ASAAS_API_KEY to charge and ASAAS_WEBHOOK_TOKEN to accept notifications. */
 export class AsaasPaymentProvider implements PaymentProvider {
   readonly name = 'asaas';
-  private readonly stub = new StubPaymentProvider(process.env.ASAAS_WEBHOOK_TOKEN || 'asaas-dev');
 
   constructor(
     private readonly apiKey = process.env.ASAAS_API_KEY || '',
@@ -80,9 +79,7 @@ export class AsaasPaymentProvider implements PaymentProvider {
   ) {}
 
   async createPixCharge(input: PixChargeInput): Promise<PixChargeResult> {
-    if (!this.apiKey) {
-      return this.stub.createPixCharge(input);
-    }
+    if (!this.apiKey) throw new Error('ASAAS_API_KEY não configurada');
     const res = await fetch(`${this.baseUrl}/payments`, {
       method: 'POST',
       headers: {
@@ -107,18 +104,17 @@ export class AsaasPaymentProvider implements PaymentProvider {
     };
   }
 
-  verifySignature(headers: Record<string, string>, rawBody: string): boolean {
+  verifySignature(headers: Record<string, string>): boolean {
     const token = process.env.ASAAS_WEBHOOK_TOKEN || '';
-    if (!token) return this.stub.verifySignature(headers, rawBody);
+    if (!token) return false;
     const asaasToken = headers['asaas-access-token'] || headers['Asaas-Access-Token'] || '';
     return asaasToken === token;
   }
 
   async parseWebhook(
-    headers: Record<string, string>,
+    _headers: Record<string, string>,
     rawBody: string,
   ): Promise<NormalizedPaymentEvent> {
-    if (!this.apiKey) return this.stub.parseWebhook(headers, rawBody);
     const body = JSON.parse(rawBody) as Record<string, unknown>;
     const payment = (body.payment as Record<string, unknown>) || body;
     const statusRaw = String(payment.status || '').toUpperCase();

@@ -14,11 +14,11 @@ export function MarketingHero() {
             <Logo variant="horizontal" tone="brand" className="!justify-start !px-0 !py-0" />
           </div>
           <h1 id="hero-title" className="movvo-mkt-hero-title">
-            A gestão inteligente para academias que querem crescer.
+            A gestão inteligente para academias, boxes, lutas e estúdios.
           </h1>
           <p className="movvo-mkt-hero-sub">
-            Gerencie alunos, financeiro, treinos, agenda, CRM, PDV, estoque e muito mais em uma
-            única plataforma.
+            Alunos, turmas, financeiro, treinos, CRM e estoque em uma única plataforma, para qualquer
+            esporte.
           </p>
           <div className="movvo-mkt-hero-ctas">
             <Link

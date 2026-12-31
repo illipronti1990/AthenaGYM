@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { SPORT_PRESETS } from '@movvo/shared';
 import { Button, Card } from '@movvo/ui';
 import { PageState } from '@/components/ux/PageState';
 import { useToast } from '@/components/ui/Toast';
@@ -48,6 +49,7 @@ export function TenantsPanel({ accessToken }: { accessToken: string }) {
   const [name, setName] = useState('');
   const [document, setDocument] = useState('');
   const [planCode, setPlanCode] = useState('start');
+  const [sportPreset, setSportPreset] = useState('');
 
   async function load() {
     try {
@@ -67,11 +69,11 @@ export function TenantsPanel({ accessToken }: { accessToken: string }) {
   return (
     <div className="space-y-4" data-testid="saas-tenants">
       <form
-        className="grid gap-3 rounded-lg border border-[var(--border)] p-4 sm:grid-cols-4"
+        className="grid gap-3 rounded-lg border border-[var(--border)] p-4 sm:grid-cols-5"
         onSubmit={(e) => {
           e.preventDefault();
           void saasApi
-            .createTenant(accessToken, { name, document, planCode })
+            .createTenant(accessToken, { name, document, planCode, sportPreset: sportPreset || undefined })
             .then(() => {
               push('Tenant criado');
               setName('');
@@ -86,6 +88,20 @@ export function TenantsPanel({ accessToken }: { accessToken: string }) {
           <option value="start">Start</option>
           <option value="pro">Pro</option>
           <option value="enterprise">Enterprise</option>
+        </select>
+        <select
+          className={inputCls}
+          value={sportPreset}
+          onChange={(e) => setSportPreset(e.target.value)}
+          aria-label="Tipo de negócio"
+          data-testid="tenant-sport"
+        >
+          <option value="">Tipo de negócio…</option>
+          {SPORT_PRESETS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.label}
+            </option>
+          ))}
         </select>
         <Button type="submit">Cadastrar</Button>
       </form>

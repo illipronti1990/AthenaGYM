@@ -75,6 +75,12 @@ export class CreateDemoRequestDto {
   @Min(1)
   studentCount!: number;
 
+  @ApiPropertyOptional({ description: 'Kind of business, e.g. Lutas e artes marciais' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  businessType?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

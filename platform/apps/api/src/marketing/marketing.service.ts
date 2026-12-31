@@ -2,6 +2,7 @@ import { Injectable, StreamableFile } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseService } from '../supabase/supabase.service';
+import { escapeHtml } from '../common/escape-html';
 import { buildPdf } from '../prints/pdf.util';
 import { CreateDemoRequestDto, UpdateDemoRequestDto } from './dto/demo-request.dto';
 import { MarketingMailer } from './marketing.mailer';
@@ -34,10 +35,7 @@ export class MarketingService {
     }
   }
 
-  async createDemoRequest(
-    dto: CreateDemoRequestDto,
-    meta: { ip?: string; userAgent?: string },
-  ) {
+  async createDemoRequest(dto: CreateDemoRequestDto, meta: { ip?: string; userAgent?: string }) {
     if (dto.website && dto.website.trim()) {
       return { ok: true, id: null as string | null, message: 'accepted' };
     }
@@ -56,9 +54,8 @@ export class MarketingService {
 
     this.assertRateLimit(meta.ip || 'unknown');
 
-    const ipHash = meta.ip
-      ? createHash('sha256').update(meta.ip).digest('hex').slice(0, 32)
-      : null;
+    const businessType = dto.businessType?.trim();
+    const ipHash = meta.ip ? createHash('sha256').update(meta.ip).digest('hex').slice(0, 32) : null;
 
     const admin = this.supabase.getAdmin();
     const { data, error } = await admin
@@ -74,7 +71,10 @@ export class MarketingService {
         student_count: dto.studentCount,
         primary_interest: dto.primaryInterest?.trim() || null,
         plan_interest: dto.planInterest?.trim() || null,
-        message: dto.message?.trim() || null,
+        message:
+          [businessType && `Tipo de negócio: ${businessType}`, dto.message?.trim()]
+            .filter(Boolean)
+            .join('\n') || null,
         consent_lgpd: true,
         utm_source: dto.utmSource || null,
         utm_medium: dto.utmMedium || null,
@@ -94,37 +94,45 @@ export class MarketingService {
     }
 
     const leadId = data.id as string;
+    const html = (value?: string | number) => escapeHtml(String(value || '—'));
 
-    void this.mailer.send({
-      template: 'demo_confirmation',
-      to: dto.email.trim().toLowerCase(),
-      leadId,
-      subject: 'Recebemos seu pedido de demonstração — Movvo ERP',
-      html: this.mailer.wrap(
-        'Demonstração solicitada',
-        `<p>Olá <strong>${dto.fullName}</strong>,</p>
-         <p>Recebemos o pedido de demonstração para <strong>${dto.academyName}</strong>.</p>
+    // Awaited: on Vercel the function may stop right after answering, dropping unsent e-mails.
+    const mails = [
+      this.mailer.send({
+        template: 'demo_confirmation',
+        to: dto.email.trim().toLowerCase(),
+        leadId,
+        subject: 'Recebemos seu pedido de demonstração — Movvo ERP',
+        html: this.mailer.wrap(
+          'Demonstração solicitada',
+          `<p>Olá <strong>${html(dto.fullName)}</strong>,</p>
+         <p>Recebemos o pedido de demonstração para <strong>${html(dto.academyName)}</strong>.</p>
          <p>Nossa equipe comercial entrará em contato em breve pelo WhatsApp/e-mail informados.</p>
          <p><a href="https://movvoerp.com.br/demonstracao/obrigado?id=${leadId}" style="color:#D90429">Ver confirmação</a></p>`,
-      ),
-    });
+        ),
+      }),
+    ];
 
     const opsEmail = this.config.get<string>('MARKETING_OPS_EMAIL');
     if (opsEmail) {
-      void this.mailer.send({
-        template: 'demo_ops_notify',
-        to: opsEmail,
-        leadId,
-        subject: `[Lead] ${dto.academyName} — ${dto.fullName}`,
-        html: this.mailer.wrap(
-          'Novo lead comercial',
-          `<p><strong>${dto.fullName}</strong> · ${dto.academyName}</p>
-           <p>${dto.city}${dto.state ? `/${dto.state}` : ''} · ${dto.studentCount} alunos</p>
-           <p>${dto.email} · ${phone}</p>
-           <p>Interesse: ${dto.primaryInterest || '—'} · Plano: ${dto.planInterest || '—'}</p>`,
-        ),
-      });
+      mails.push(
+        this.mailer.send({
+          template: 'demo_ops_notify',
+          to: opsEmail,
+          leadId,
+          subject: `[Lead] ${dto.academyName} — ${dto.fullName}`,
+          html: this.mailer.wrap(
+            'Novo lead comercial',
+            `<p><strong>${html(dto.fullName)}</strong> · ${html(dto.academyName)}</p>
+           <p>${html(dto.city)}${dto.state ? `/${html(dto.state)}` : ''} · ${dto.studentCount} alunos</p>
+           <p>${html(dto.email)} · ${html(phone)}</p>
+           <p>Interesse: ${html(dto.primaryInterest)} · Plano: ${html(dto.planInterest)}</p>
+           <p>Tipo de negócio: ${html(businessType)}</p>`,
+          ),
+        }),
+      );
     }
+    await Promise.allSettled(mails);
 
     const webhook = this.config.get<string>('MARKETING_WEBHOOK_URL');
     if (webhook) {
@@ -174,7 +182,9 @@ export class MarketingService {
   }
 
   async updateDemoRequest(id: string, dto: UpdateDemoRequestDto) {
-    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    const patch: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
     if (dto.status) patch.status = dto.status;
     if (dto.notes !== undefined) patch.notes = dto.notes;
     if (dto.scheduledAt !== undefined) patch.scheduled_at = dto.scheduledAt || null;

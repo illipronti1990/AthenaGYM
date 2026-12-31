@@ -14,7 +14,7 @@ export default function BlogPage() {
       <div className="movvo-mkt-container">
         <header className="movvo-mkt-section-head">
           <p className="movvo-mkt-kicker">Blog</p>
-          <h1 className="movvo-mkt-h2">Conteúdo para gestores de academia</h1>
+          <h1 className="movvo-mkt-h2">Conteúdo para quem gere academia, box ou estúdio</h1>
         </header>
         <div className="movvo-mkt-modules">
           {BLOG_POSTS.map((post) => (

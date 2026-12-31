@@ -102,7 +102,7 @@ export const financeApi = {
   pix: (t: string, receivableId: string) =>
     apiFetch<PaymentTransaction>('/finance/pix', t, {
       method: 'POST',
-      body: JSON.stringify({ receivableId, gateway: 'stub' }),
+      body: JSON.stringify({ receivableId }),
     }),
 
   dueAlerts: (t: string, days = '30,15,7,3,1') =>

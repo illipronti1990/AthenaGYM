@@ -47,7 +47,7 @@ export const HELP_ARTICLES: ContentArticle[] = [
     title: 'Mensalidades e inadimplência',
     description: 'Como acompanhar cobranças.',
     updatedAt: '2026-08-07',
-    body: `## Mensalidades\n\nO financeiro gera títulos conforme o plano.\n\n## Inadimplência\n\nUse filtros de atraso e ações de cobrança (WhatsApp/e-mail quando configurados).\n\n## PDV\n\nVendas avulsas caem no caixa do dia.`,
+    body: `## Mensalidades\n\nO financeiro gera títulos conforme o plano.\n\n## Inadimplência\n\nUse filtros de atraso e gere o Pix com a chave da academia, cadastrada em Financeiro → Configurações (a confirmação é manual).\n\n## PDV\n\nVendas avulsas caem no caixa do dia.`,
   },
   {
     slug: 'wellhub-totalpass',
@@ -56,7 +56,7 @@ export const HELP_ARTICLES: ContentArticle[] = [
     title: 'Wellhub e TotalPass',
     description: 'Check-in e elegibilidade.',
     updatedAt: '2026-08-07',
-    body: `## Disponível\n\nWellhub e TotalPass fazem parte das integrações disponíveis.\n\nConfigure as credenciais em Integrações e valide o fluxo de check-in na unidade.`,
+    body: `## Em breve\n\nA integração com Wellhub e TotalPass está em desenvolvimento.`,
   },
   {
     slug: 'faq-geral',

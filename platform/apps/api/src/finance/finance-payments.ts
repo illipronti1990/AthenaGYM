@@ -3,7 +3,14 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { calcReceivableNet, type AuthContext } from '@movvo/shared';
+import {
+  buildPixCode,
+  calcReceivableNet,
+  calcReceivableRemaining,
+  parsePixKey,
+  type AuthContext,
+} from '@movvo/shared';
+import { toDataURL } from 'qrcode';
 import { AuthUser } from '../auth/auth.types';
 import { CreatePixDto } from './dto/finance.dto';
 import { PAYMENT_CONFIRMED, PAYMENT_CREATED, PaymentConfirmedEvent } from './events/finance.events';
@@ -22,6 +29,36 @@ export async function emitPaymentConfirmed(rt: FinanceRuntime, event: PaymentCon
   rt.events.emit(PAYMENT_CONFIRMED, event);
 }
 
+/** Pix code for the gym's own key: the money never goes through Movvo. */
+async function ownPixCode(
+  rt: FinanceRuntime,
+  rec: { id: string; companyId: string; unitId: string | null },
+  amount: number,
+) {
+  const accounts = (await rt.repo.listAccounts([rec.companyId])).filter(
+    (a) => a.status === 'active' && a.pixKey,
+  );
+  const account = accounts.find((a) => a.unitId === rec.unitId) || accounts[0];
+  if (!account?.pixKey) {
+    throw new BadRequestException(
+      'Cadastre a chave Pix da academia em Financeiro → Configurações antes de gerar a cobrança.',
+    );
+  }
+  try {
+    parsePixKey(account.pixKey);
+  } catch (e) {
+    throw new BadRequestException(`Conta ${account.bankName}: ${(e as Error).message}`);
+  }
+  const gym = await rt.repo.getPixMerchant(rec.companyId);
+  return buildPixCode({
+    key: account.pixKey,
+    amount,
+    merchantName: gym.name,
+    merchantCity: gym.city,
+    reference: rec.id,
+  });
+}
+
 export async function createPix(
   rt: FinanceRuntime,
   user: AuthUser,
@@ -31,20 +68,37 @@ export async function createPix(
   const rec = await rt.repo.getReceivable(dto.receivableId);
   if (!rec) throw new NotFoundException('Receivable not found');
   companyIds(auth, rec.companyId);
-  if (rec.status === 'paid') throw new BadRequestException('Already paid');
-  const gateway = dto.gateway || 'stub';
-  const idempotencyKey = `pix:${dto.receivableId}:${gateway}`;
+  if (['paid', 'cancelled', 'refunded'].includes(String(rec.status))) {
+    throw new BadRequestException('Esta cobrança não está em aberto.');
+  }
+  const amount = calcReceivableRemaining(rec);
+  if (amount <= 0) throw new BadRequestException('Esta cobrança não tem valor a receber.');
+
+  const viaAsaas = dto.gateway === 'asaas';
+  if (viaAsaas && !process.env.ASAAS_API_KEY) {
+    throw new BadRequestException('A integração com o Asaas ainda não está configurada.');
+  }
+  const gateway = viaAsaas ? 'asaas' : 'pix';
+  const ownCode = viaAsaas ? null : await ownPixCode(rt, rec, amount);
+  // A new amount or a new key must produce a new code, never the old one.
+  const idempotencyKey = ownCode
+    ? `pix:${rec.id}:${payloadHash(ownCode).slice(0, 16)}`
+    : `pix:${rec.id}:${gateway}`;
   const existing = await rt.repo.getTransactionByIdempotency(idempotencyKey);
   if (existing) return existing;
 
-  const amount = calcReceivableNet(rec);
-  const provider = getPaymentProvider(gateway);
-  const charge = await provider.createPixCharge({
-    companyId: rec.companyId,
-    amount,
-    description: rec.description,
-    receivableId: rec.id,
-  });
+  const charge = ownCode
+    ? {
+        externalId: null,
+        copyPaste: ownCode,
+        qrCode: await toDataURL(ownCode, { margin: 1, width: 320 }),
+      }
+    : await getPaymentProvider(gateway).createPixCharge({
+        companyId: rec.companyId,
+        amount,
+        description: rec.description,
+        receivableId: rec.id,
+      });
   const tx = await rt.repo.insertTransaction({
     company_id: rec.companyId,
     receivable_id: rec.id,

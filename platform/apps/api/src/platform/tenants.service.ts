@@ -3,7 +3,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { AuthContext, TenantDomain, TenantEntitlements, TenantSummary } from '@movvo/shared';
+import {
+  findSportPreset,
+  type AuthContext,
+  type TenantDomain,
+  type TenantEntitlements,
+  type TenantSummary,
+} from '@movvo/shared';
 import { createHash, randomBytes } from 'crypto';
 import { promises as dns } from 'dns';
 import { AuditService } from '../audit/audit.service';
@@ -103,9 +109,12 @@ export class TenantsService {
       legalName?: string;
       document?: string;
       planCode?: string;
+      sportPreset?: string;
     },
   ) {
     this.assertPlatform(auth);
+    const preset = body.sportPreset ? findSportPreset(body.sportPreset) : undefined;
+    if (body.sportPreset && !preset) throw new BadRequestException('Tipo de negócio desconhecido');
     const trialEnds = new Date(Date.now() + 14 * 86400000).toISOString();
     const { data, error } = await this.admin()
       .from('companies')
@@ -131,6 +140,22 @@ export class TenantsService {
       entity: 'tenant',
       entityId: data.id,
     });
+    if (preset) {
+      const { error: presetError } = await this.admin().from('modalities').insert(
+        preset.modalities.map((m) => ({
+          company_id: data.id,
+          name: m.name,
+          slug: m.slug,
+          color: m.color,
+          default_capacity: m.capacity,
+        })),
+      );
+      if (presetError) {
+        throw new BadRequestException(
+          `Empresa criada, mas as modalidades não: ${presetError.message}. Adicione em Agenda → Modalidades.`,
+        );
+      }
+    }
     return this.mapTenant(data as Record<string, unknown>);
   }
 

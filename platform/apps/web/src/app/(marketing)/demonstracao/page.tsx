@@ -4,7 +4,7 @@ import { DemoRequestForm } from '@/modules/marketing/components/DemoRequestForm'
 
 export const metadata: Metadata = {
   title: 'Solicitar demonstração — Movvo ERP',
-  description: 'Agende uma demonstração personalizada do Movvo ERP para a sua academia.',
+  description: 'Agende uma demonstração personalizada do Movvo ERP para a sua academia, box, escola de lutas ou estúdio.',
   alternates: { canonical: 'https://movvoerp.com.br/demonstracao' },
 };
 
