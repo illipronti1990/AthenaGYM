@@ -137,6 +137,23 @@ export interface DashboardCommercialSnapshot {
   conversionRate: number;
 }
 
+export type DashboardRegistrationKind = 'student' | 'trainer' | 'reception';
+
+export interface DashboardRecentRegistration {
+  id: string;
+  fullName: string;
+  email: string | null;
+  createdAt: string;
+  kind: DashboardRegistrationKind;
+  href?: string;
+}
+
+export interface DashboardRecentRegistrations {
+  students: DashboardRecentRegistration[];
+  trainers: DashboardRecentRegistration[];
+  reception: DashboardRecentRegistration[];
+}
+
 /** PX-3 / G-2 command-center dashboard payload */
 export interface CommandDashboard {
   greetingHint: string;
@@ -153,6 +170,7 @@ export interface CommandDashboard {
   ranking: DashboardRankingRow[];
   financeSnapshot: DashboardFinanceSnapshot;
   commercialSnapshot: DashboardCommercialSnapshot;
+  recentRegistrations?: DashboardRecentRegistrations;
   layout: DashboardLayoutItem[];
   generatedAt: string;
 }

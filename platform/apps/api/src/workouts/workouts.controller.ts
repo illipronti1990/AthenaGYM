@@ -126,6 +126,17 @@ export class WorkoutsController {
     return this.workouts.updateWorkout(user, auth, id, dto);
   }
 
+  @Delete('workouts/:id')
+  @Permissions('workouts.update', 'workouts.delete')
+  @ApiOperation({ summary: 'Soft-delete a workout (drafts and published)' })
+  deleteWorkout(
+    @CurrentUser() user: AuthUser,
+    @CurrentAuth() auth: AuthContext,
+    @Param('id') id: string,
+  ) {
+    return this.workouts.deleteWorkout(user, auth, id);
+  }
+
   @Post('workouts/:id/duplicate')
   @Permissions('workouts.create')
   duplicate(

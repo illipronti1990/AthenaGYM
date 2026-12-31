@@ -453,7 +453,7 @@ export class PlatformRepository {
   async listPlans(companyId: string) {
     const { data, error } = await this.admin()
       .from('plans')
-      .select('id,name,price,status,billing_cycle')
+      .select('id,name,price,active,duration_days')
       .eq('company_id', companyId)
       .is('deleted_at', null)
       .limit(100);
@@ -465,8 +465,13 @@ export class PlatformRepository {
       id: String(r.id),
       name: r.name,
       price: r.price,
-      status: r.status,
-      billingCycle: r.billing_cycle,
+      status: r.active ? 'active' : 'inactive',
+      billingCycle:
+        Number(r.duration_days) >= 360
+          ? 'yearly'
+          : Number(r.duration_days) >= 80
+            ? 'quarterly'
+            : 'monthly',
     }));
   }
 

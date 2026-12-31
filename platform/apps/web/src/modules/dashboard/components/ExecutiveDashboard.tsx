@@ -31,6 +31,7 @@ import { DuesWidget } from './DuesWidget';
 import { GoalWidget } from './GoalWidget';
 import { RankingWidget } from './RankingWidget';
 import { ActivityTimeline } from './ActivityTimeline';
+import { RecentRegistrationsWidget } from './RecentRegistrationsWidget';
 import { DashboardGrid, type DashboardTile } from './DashboardGrid';
 import { FALLBACK_DASHBOARD_LAYOUT } from '../utils/layout';
 import { LoadingBlock } from '@/components/ux/LoadingBlock';
@@ -64,6 +65,7 @@ function normalizeDashboard(raw: CommandDashboard, firstName: string): CommandDa
       cancellations: 0,
       conversionRate: 0,
     },
+    recentRegistrations: raw.recentRegistrations,
     kpis: raw.kpis ?? [],
     revenueChart: raw.revenueChart ?? [],
     checkinChart: raw.checkinChart ?? [],
@@ -243,6 +245,11 @@ export function ExecutiveDashboard({
       />
 
       <PageContent>
+        {data?.recentRegistrations ? (
+          <div className="mb-4">
+            <RecentRegistrationsWidget data={data.recentRegistrations} />
+          </div>
+        ) : null}
         <DashboardGrid
           layout={layout}
           tiles={tiles}

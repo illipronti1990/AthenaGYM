@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto';
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -12,6 +13,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { AuthContextService } from './auth-context.service';
 import { AuthUser } from './auth.types';
 import { AuditService } from '../audit/audit.service';
+import { AccountAccessService } from './account-access.service';
 import {
   AcceptInviteDto,
   ChangePasswordDto,
@@ -46,6 +48,7 @@ export class AuthService {
     private readonly authContext: AuthContextService,
     private readonly audit: AuditService,
     private readonly config: ConfigService,
+    private readonly accounts: AccountAccessService,
   ) {}
 
   me(user: AuthUser) {
@@ -212,7 +215,7 @@ export class AuthService {
     const admin = this.supabase.getAdmin();
     const { data: profile, error } = await admin
       .from('profiles')
-      .select('id, email, full_name, status, company_id, default_unit_id')
+      .select('id, email, full_name, status, company_id, default_unit_id, must_set_password')
       .eq('id', account.userId)
       .is('deleted_at', null)
       .maybeSingle();
@@ -222,6 +225,11 @@ export class AuthService {
     }
     if (String(profile.status || 'active') === 'inactive') {
       throw new UnauthorizedException('User inactive');
+    }
+    if (profile.must_set_password) {
+      throw new ForbiddenException(
+        'Use o código enviado por e-mail para criar sua senha.',
+      );
     }
 
     const secret =
@@ -322,7 +330,7 @@ export class AuthService {
     }
 
     // Staff must appear in lists immediately (Professor select, Usuários, etc.)
-    const provisioned = await this.provisionStaff({
+    const provisioned = await this.accounts.provisionStaff({
       email,
       fullName: dto.fullName || (inviteRow.full_name as string) || null,
       phone: dto.phone || (inviteRow.phone as string) || null,
@@ -330,6 +338,16 @@ export class AuthService {
       unitId: unitId ? String(unitId) : null,
       roleId: dto.roleId,
     });
+
+    let issued: { debugCode?: string } | null = null;
+    if (provisioned.needsPassword) {
+      issued = await this.accounts.issueAccessCode({
+        userId: provisioned.userId,
+        email,
+        companyId,
+        purpose: 'invite',
+      });
+    }
 
     await admin
       .from('invites')
@@ -354,96 +372,10 @@ export class AuthService {
       token: String(inviteRow.token || token),
       expiresAt: expiresAt,
       status: 'accepted',
-      acceptPath: `/accept-invite?token=${inviteRow.token || token}`,
+      acceptPath: `/ativar-conta?email=${encodeURIComponent(email)}`,
+      accessCodeSent: Boolean(provisioned.needsPassword),
       temporaryPassword: provisioned.temporaryPassword,
-    };
-  }
-
-  /** Creates auth user + profile + role so the person appears in /users right away. */
-  async provisionStaff(params: {
-    email: string;
-    fullName?: string | null;
-    phone?: string | null;
-    companyId: string;
-    unitId: string | null;
-    roleId: string;
-    password?: string;
-  }) {
-    const admin = this.supabase.getAdmin();
-    const email = params.email.trim().toLowerCase();
-    const devAuth = this.config.get<string>('DEV_AUTH_ENABLED') === 'true';
-    const password =
-      params.password || (devAuth ? 'teste123' : randomBytes(12).toString('base64url'));
-    const fullName = params.fullName || email.split('@')[0];
-
-    let userId: string;
-    const { data: created, error } = await admin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: fullName },
-    });
-
-    if (error || !created.user) {
-      const listed = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-      const existing = listed.data.users.find((u) => u.email?.toLowerCase() === email);
-      if (!existing) {
-        throw new BadRequestException(error?.message || 'Could not create user');
-      }
-      userId = existing.id;
-      if (params.password || devAuth) {
-        await admin.auth.admin.updateUserById(userId, { password });
-      }
-    } else {
-      userId = created.user.id;
-    }
-
-    await admin.from('profiles').upsert(
-      {
-        id: userId,
-        email,
-        full_name: fullName,
-        phone: params.phone || null,
-        company_id: params.companyId,
-        default_unit_id: params.unitId,
-        status: 'active',
-      },
-      { onConflict: 'id' },
-    );
-
-    await admin.from('memberships').upsert(
-      {
-        profile_id: userId,
-        company_id: params.companyId,
-        unit_id: params.unitId,
-        role: 'member',
-        status: 'active',
-      },
-      { onConflict: 'profile_id,company_id,role' },
-    );
-
-    const existingRole = await admin
-      .from('user_roles')
-      .select('id')
-      .eq('profile_id', userId)
-      .eq('role_id', params.roleId)
-      .eq('company_id', params.companyId)
-      .is('deleted_at', null)
-      .maybeSingle();
-
-    if (!existingRole.data) {
-      await admin.from('user_roles').insert({
-        profile_id: userId,
-        role_id: params.roleId,
-        company_id: params.companyId,
-        unit_id: params.unitId,
-      });
-    }
-
-    return {
-      userId,
-      email,
-      temporaryPassword: devAuth ? password : undefined,
+      debugCode: issued?.debugCode,
     };
   }
 
@@ -476,11 +408,10 @@ export class AuthService {
 
     if (error || !created.user) {
       // user may already exist from inviteUserByEmail
-      const listed = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-      const existing = listed.data.users.find((u) => u.email?.toLowerCase() === email);
-      if (!existing) throw new BadRequestException(error?.message || 'Could not create user');
-      await admin.auth.admin.updateUserById(existing.id, { password: dto.password });
-      return this.finalizeAccept(existing.id, email, row, dto);
+      const existingId = await this.accounts.findAuthUserId(email);
+      if (!existingId) throw new BadRequestException(error?.message || 'Could not create user');
+      await admin.auth.admin.updateUserById(existingId, { password: dto.password });
+      return this.finalizeAccept(existingId, email, row, dto);
     }
 
     return this.finalizeAccept(created.user.id, email, row, dto);
@@ -506,6 +437,7 @@ export class AuthService {
         company_id: companyId,
         default_unit_id: unitId,
         status: 'active',
+        must_set_password: false,
       },
       { onConflict: 'id' },
     );

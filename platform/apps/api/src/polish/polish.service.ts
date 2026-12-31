@@ -175,7 +175,7 @@ export class PolishService {
       safe(
         admin
           .from('products')
-          .select('id, name, sku, status')
+          .select('id, name, sku, active')
           .eq('company_id', companyId)
           .or(`name.ilike.${like},sku.ilike.${like}`)
           .limit(6),
@@ -190,9 +190,10 @@ export class PolishService {
       ),
       safe(
         admin
-          .from('class_sessions')
-          .select('id, title, starts_at, status')
+          .from('schedules')
+          .select('id, title, start_at, status')
           .eq('company_id', companyId)
+          .is('deleted_at', null)
           .ilike('title', like)
           .limit(6),
       ),
@@ -212,7 +213,7 @@ export class PolishService {
         type: 'product',
         id: String(p.id),
         title: String(p.name),
-        subtitle: `${p.sku || '—'} · ${p.status || 'produto'}`,
+        subtitle: `${p.sku || '—'} · ${p.active === false ? 'inativo' : 'produto'}`,
         href: `/app/estoque`,
       });
     }
@@ -230,7 +231,7 @@ export class PolishService {
         type: 'class_session',
         id: String(s.id),
         title: String(s.title || 'Aula'),
-        subtitle: `${s.status || '—'} · ${s.starts_at || ''}`,
+        subtitle: `${s.status || '—'} · ${s.start_at || ''}`,
         href: `/app/agenda`,
       });
     }

@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import type { Lead, LeadSource } from '@movvo/shared';
 import { hasAnyPermission } from '@movvo/shared';
-import { Button, Card } from '@movvo/ui';
+import { Button, Card, formatPhoneMask } from '@movvo/ui';
 import { salesApi } from '@/modules/sales/services/salesApi';
 import { crmApi } from '../../services/crmApi';
 import { TableSkeleton } from '@/components/ui/Skeleton';
@@ -101,9 +101,12 @@ export function LeadForm({ accessToken }: { accessToken: string }) {
             data-testid="lead-name"
           />
           <input
-            placeholder="Telefone / WhatsApp"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            placeholder="(11) 91234-4567"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={15}
+            value={formatPhoneMask(phone)}
+            onChange={(e) => setPhone(formatPhoneMask(e.target.value))}
             className="movvo-input"
           />
           <input

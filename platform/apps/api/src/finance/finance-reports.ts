@@ -95,7 +95,7 @@ export async function dre(rt: FinanceRuntime, auth: AuthContext, from?: string, 
     gross += Number(r.amount);
     discounts += Number(r.discount || 0);
   }
-  let costs = 0;
+  const costs = 0;
   let expenses = 0;
   for (const p of payables) {
     if (p.status === 'cancelled') continue;

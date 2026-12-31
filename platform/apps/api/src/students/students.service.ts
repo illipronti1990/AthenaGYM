@@ -3,12 +3,14 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { AuthContext, Student, StudentListResponse } from '@movvo/shared';
 import { STUDENT_STATUSES } from '@movvo/shared';
 import { AuditService } from '../audit/audit.service';
+import { AccountAccessService } from '../auth/account-access.service';
 import { AuthUser } from '../auth/auth.types';
 import { SupabaseService } from '../supabase/supabase.service';
 import {
@@ -32,11 +34,14 @@ const MAX_DOC_BYTES = 10 * 1024 * 1024;
 
 @Injectable()
 export class StudentsService {
+  private readonly logger = new Logger(StudentsService.name);
+
   constructor(
     private readonly repo: StudentsRepository,
     private readonly events: EventEmitter2,
     private readonly audit: AuditService,
     private readonly supabase: SupabaseService,
+    private readonly accounts: AccountAccessService,
   ) {}
 
   private companyScope(auth: AuthContext, companyId?: string | null): string[] {
@@ -260,6 +265,21 @@ export class StudentsService {
       entity: 'student',
       entityId: student.id,
     });
+
+    if (dto.email) {
+      try {
+        await this.accounts.provisionPortalAccount({
+          email: dto.email,
+          fullName: student.fullName,
+          phone: dto.phone || dto.whatsapp || null,
+          companyId,
+          unitId: resolvedUnitId,
+        });
+      } catch (e) {
+        /* ficha do aluno já foi salva */
+        this.logger.warn(`Portal invite failed for student ${student.id}: ${e instanceof Error ? e.message : e}`);
+      }
+    }
 
     return this.getById(auth, student.id);
   }

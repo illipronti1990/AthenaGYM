@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { requireAccessToken } from '@/lib/auth/token';
 import { apiGetMe } from '@/services/api';
 import { ExecutiveDashboard } from '@/modules/dashboard/components/ExecutiveDashboard';
-import { isStudentOnly, RECEPTION_HOME } from '@/config/navAccess';
+import { homePathForAuth } from '@/config/navAccess';
 
 export default async function AppHomePage() {
   const accessToken = await requireAccessToken();
@@ -12,12 +12,9 @@ export default async function AppHomePage() {
     const roles = me.auth?.roles || me.roles?.map((r) => r.slug) || [];
     const permissions = me.permissions || me.auth?.permissions || [];
     const isSuperAdmin = Boolean(me.auth?.isSuperAdmin);
-
-    if (isStudentOnly(roles)) {
-      redirect('/app/portal');
-    }
-    if (!isSuperAdmin && !permissions.includes('dashboard.read')) {
-      redirect(RECEPTION_HOME);
+    const home = homePathForAuth({ roles, permissions, isSuperAdmin });
+    if (home !== '/app') {
+      redirect(home);
     }
 
     const userName = me.profile.fullName || me.profile.email;

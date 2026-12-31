@@ -759,15 +759,62 @@ export class FinanceRepository {
     };
   }
 
-  async dueSubscriptions(beforeDate: string) {
-    const { data, error } = await this.admin()
+  async dueSubscriptions(beforeDate: string, companyIds: string[] | null) {
+    let q = this.admin()
       .from('subscriptions')
       .select('*')
       .eq('status', 'active')
       .is('deleted_at', null)
       .lte('next_due_date', beforeDate);
+    if (companyIds) q = q.in('company_id', companyIds);
+    const { data, error } = await q;
     if (error) throw error;
     return (data || []).map((r) => this.mapSubscription(r as Record<string, unknown>));
+  }
+
+  async getRenewalContext(sub: FinanceSubscription) {
+    const [student, enrollment] = await Promise.all([
+      this.admin()
+        .from('students')
+        .select('status')
+        .eq('id', sub.studentId)
+        .is('deleted_at', null)
+        .maybeSingle(),
+      sub.enrollmentId
+        ? this.admin()
+            .from('enrollments')
+            .select('status, plan_id, monthly_fee')
+            .eq('id', sub.enrollmentId)
+            .is('deleted_at', null)
+            .maybeSingle()
+        : null,
+    ]);
+    if (student.error) throw student.error;
+    if (enrollment?.error) throw enrollment.error;
+    const e = enrollment?.data;
+    return {
+      studentStatus: student.data ? String(student.data.status) : null,
+      enrollment: e
+        ? {
+            status: String(e.status),
+            planId: String(e.plan_id),
+            monthlyFee: e.monthly_fee == null ? null : Number(e.monthly_fee),
+          }
+        : null,
+    };
+  }
+
+  /** Moves the due date only if nobody else has moved it. Returns false when the race is lost. */
+  async claimSubscriptionRenewal(sub: FinanceSubscription, patch: Record<string, unknown>) {
+    const { data, error } = await this.admin()
+      .from('subscriptions')
+      .update(patch)
+      .eq('id', sub.id)
+      .eq('status', 'active')
+      .eq('next_due_date', sub.nextDueDate)
+      .select('id');
+    if (error) throw error;
+    return (data || []).length > 0;
   }
 
   async markOverdueReceivables(companyIds: string[], today: string) {

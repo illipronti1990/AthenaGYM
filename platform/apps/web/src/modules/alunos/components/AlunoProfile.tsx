@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { STUDENT_STATUSES, STUDENT_STATUS_LABELS, formatCpf, resolveStudentDisplayStatus } from '@movvo/shared';
 import type { Student, Student360Summary, StudentTimelineEvent } from '@movvo/shared';
 import { Button, Card, ConfirmDialog, SkeletonForm } from '@movvo/ui';
@@ -30,8 +30,22 @@ import {
   ContextualActions,
   whatsappChargeUrl,
 } from '@/components/ux/ContextualActions';
+import { useAuthNav } from '@/components/auth/AuthNavProvider';
+import { isProfessorOnly } from '@/config/navAccess';
 
 type Tab = 'data' | 'history' | 'finance' | 'workouts' | 'assessments' | 'evolution' | 'documents';
+
+const ALL_TABS: Array<[Tab, string]> = [
+  ['data', 'Dados'],
+  ['history', 'Histórico'],
+  ['finance', 'Financeiro'],
+  ['workouts', 'Treinos'],
+  ['assessments', 'Avaliações'],
+  ['evolution', 'Minha Evolução'],
+  ['documents', 'Documentos'],
+];
+
+const PROFESSOR_HIDDEN_TABS = new Set<Tab>(['history', 'finance', 'documents']);
 
 export function AlunoProfile({
   accessToken,
@@ -43,7 +57,14 @@ export function AlunoProfile({
   unitId: string;
 }) {
   const router = useRouter();
+  const params = useSearchParams();
   const { push } = useToast();
+  const { loading: authLoading, auth } = useAuthNav();
+  const professorOnly = isProfessorOnly(auth.roles);
+  const tabs = useMemo(
+    () => (professorOnly ? ALL_TABS.filter(([id]) => !PROFESSOR_HIDDEN_TABS.has(id)) : ALL_TABS),
+    [professorOnly],
+  );
   const [tab, setTab] = useState<Tab>('data');
   const [student, setStudent] = useState<Student | null>(null);
   const [timeline, setTimeline] = useState<StudentTimelineEvent[]>([]);
@@ -86,11 +107,23 @@ export function AlunoProfile({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessToken, studentId]);
 
+  useEffect(() => {
+    const requested = params.get('tab') as Tab | null;
+    if (!requested) return;
+    const allowed = new Set(tabs.map(([id]) => id));
+    if (allowed.has(requested)) setTab(requested);
+  }, [params, tabs]);
+
+  useEffect(() => {
+    if (authLoading || !professorOnly) return;
+    setTab((current) => (PROFESSOR_HIDDEN_TABS.has(current) ? 'workouts' : current));
+  }, [authLoading, professorOnly]);
+
   if (!student) return <SkeletonForm fields={6} />;
 
   const chargeUrl = whatsappChargeUrl(student.whatsapp || student.phone, student.fullName);
   const contextual = [
-    student.status === 'delinquent' && chargeUrl
+    !professorOnly && student.status === 'delinquent' && chargeUrl
       ? {
           id: 'whatsapp-charge',
           label: 'Enviar cobrança por WhatsApp',
@@ -241,20 +274,11 @@ export function AlunoProfile({
         trainerName={student.trainerName}
         monthlyFee={summary?.monthlyFee ?? null}
         summary={summary}
+        hideFinance={professorOnly}
       />
 
       <div className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-2">
-        {(
-          [
-            ['data', 'Dados'],
-            ['history', 'Histórico'],
-            ['finance', 'Financeiro'],
-            ['workouts', 'Treinos'],
-            ['assessments', 'Avaliações'],
-            ['evolution', 'Minha Evolução'],
-            ['documents', 'Documentos'],
-          ] as const
-        ).map(([id, label]) => (
+        {tabs.map(([id, label]) => (
           <button
             key={id}
             type="button"

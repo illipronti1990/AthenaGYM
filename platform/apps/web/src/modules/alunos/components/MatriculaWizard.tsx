@@ -11,6 +11,7 @@ import {
   FormRow,
   FormSection,
   FormSelect,
+  PhoneInput,
   Wizard,
   type WizardStep,
 } from '@movvo/ui';
@@ -130,12 +131,12 @@ export function MatriculaWizard({
               }}
               required
             />
-            <FormInput
+            <PhoneInput
               label="Telefone"
               value={phone}
-              onChange={(e) => {
+              onChange={(masked) => {
                 setDirty(true);
-                setPhone(e.target.value);
+                setPhone(masked);
               }}
             />
           </FormRow>

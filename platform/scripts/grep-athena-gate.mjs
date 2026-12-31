@@ -2,7 +2,8 @@
 /**
  * G-20 Grep Gate — fail if forbidden Athena *product* identifiers remain in active code.
  */
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
+import { existsSync, readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -84,38 +85,48 @@ function isAllowed(file, line) {
   return false;
 }
 
-function scan(cwd, globs = []) {
-  let out = '';
-  const extra = globs.map((g) => `-g "${g}"`).join(' ');
-  try {
-    out = execSync(
-      `rg -n --no-heading -S "Athena|ATHENA|athena" -g "!**/node_modules/**" -g "!**/.next/**" -g "!**/dist/**" -g "!**/pnpm-lock.yaml" -g "!**/.git/**" ${extra} .`,
-      { cwd, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024, shell: true },
-    );
-  } catch (e) {
-    if (e.status === 1) return [];
-    if (e.stdout) out = e.stdout;
-    else throw e;
+/** Lines mentioning Athena in files git knows about (tracked or new, never ignored). */
+function scan(cwd, pathspecs = ['.']) {
+  if (!existsSync(cwd)) return [];
+  const files = execFileSync(
+    'git',
+    ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...pathspecs],
+    { cwd, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 },
+  )
+    .split('\0')
+    .filter((f) => f && !f.endsWith('pnpm-lock.yaml'));
+  const found = [];
+  for (const rel of new Set(files)) {
+    const file = path.join(cwd, rel);
+    if (!existsSync(file)) continue;
+    const text = readFileSync(file, 'utf8');
+    if (text.includes('\0')) continue; // binary
+    scannedFiles += 1;
+    text.split(/\r?\n/).forEach((content, i) => {
+      if (/athena/i.test(content)) found.push({ file, line: `${rel}:${i + 1}:${content}` });
+    });
   }
-  return out.split('\n').filter(Boolean).map((line) => {
-    const idx = line.indexOf(':');
-    const file = idx >= 0 ? line.slice(0, idx) : '';
-    return { file: path.join(cwd, file.replace(/^\.\//, '').replace(/\\/g, path.sep)), line };
-  });
+  return found;
 }
 
+let scannedFiles = 0;
 const rows = [
   ...scan(platform, [
-    'apps/**',
-    'packages/**',
-    'scripts/**',
-    'tests/**',
-    'infrastructure/**',
-    '*.md',
-    'vercel*.json',
+    'apps',
+    'packages',
+    'scripts',
+    'tests',
+    'infrastructure',
+    ':(glob)*.md',
+    ':(glob)vercel*.json',
   ]),
   ...scan(docs),
 ];
+
+if (scannedFiles === 0) {
+  console.error('G-20 Grep Gate FAILED: no files scanned');
+  process.exit(1);
+}
 
 const violations = [];
 for (const { file, line } of rows) {
@@ -133,4 +144,4 @@ if (violations.length) {
   for (const v of violations.slice(0, 100)) console.error(`[${v.reason}] ${v.line}`);
   process.exit(1);
 }
-console.log(`G-20 Grep Gate OK — ${rows.length} lines scanned`);
+console.log(`G-20 Grep Gate OK — ${scannedFiles} files, ${rows.length} mentions checked`);

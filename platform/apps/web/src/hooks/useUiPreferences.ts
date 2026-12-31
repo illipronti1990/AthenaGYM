@@ -12,6 +12,8 @@ export type UiPreferences = {
   tourCompletedV1: boolean;
   tourCompletedV2: boolean;
   tourCompletedV3: boolean;
+  /** Dismissed tours keyed by `userId:audience` so each profile has its own tour. */
+  tourDismissedByProfile: Record<string, boolean>;
 };
 
 const defaults: UiPreferences = {
@@ -22,6 +24,7 @@ const defaults: UiPreferences = {
   tourCompletedV1: false,
   tourCompletedV2: false,
   tourCompletedV3: false,
+  tourDismissedByProfile: {},
 };
 
 export function useUiPreferences() {
@@ -33,7 +36,14 @@ export function useUiPreferences() {
         localStorage.getItem(KEY) || localStorage.getItem('athena_ui_prefs');
       if (!raw) return;
       const parsed = JSON.parse(raw) as Partial<UiPreferences>;
-      setPrefsState({ ...defaults, ...parsed });
+      setPrefsState({
+        ...defaults,
+        ...parsed,
+        tourDismissedByProfile: {
+          ...defaults.tourDismissedByProfile,
+          ...(parsed.tourDismissedByProfile || {}),
+        },
+      });
       if (!localStorage.getItem(KEY)) {
         localStorage.setItem(KEY, raw);
         localStorage.removeItem('athena_ui_prefs');

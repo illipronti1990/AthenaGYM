@@ -31,7 +31,7 @@ export class StubPaymentHubProvider implements PaymentHubProvider {
     return { id: `sub_${input.planId}`, status: 'active' };
   }
 
-  async createCharge(input: { customerId: string; amount: number; description: string }) {
+  async createCharge(_input: { customerId: string; amount: number; description: string }) {
     return { id: `ch_${Date.now()}`, status: 'pending' };
   }
 
@@ -48,7 +48,7 @@ export class StubPaymentHubProvider implements PaymentHubProvider {
   }
 }
 
-export function getPaymentHubProvider(name: string): PaymentHubProvider {
+export function getPaymentHubProvider(_name: string): PaymentHubProvider {
   // Future: mercado_pago | asaas | stripe | pagseguro | pagar_me | iugu
   return new StubPaymentHubProvider();
 }
@@ -78,7 +78,7 @@ export class StubWearableProvider implements WearableProvider {
   }
 }
 
-export function getWearableProvider(name: string): WearableProvider {
+export function getWearableProvider(_name: string): WearableProvider {
   // Future: apple_health | google_fit | garmin | fitbit | samsung_health
   return new StubWearableProvider();
 }
@@ -103,7 +103,7 @@ export class StubAccountingProvider implements AccountingProvider {
   }
 }
 
-export function getAccountingProvider(name: string): AccountingProvider {
+export function getAccountingProvider(_name: string): AccountingProvider {
   // Future: conta_azul | omie | tiny | bling | sap_b1
   return new StubAccountingProvider();
 }
@@ -132,7 +132,7 @@ export class StubMessagingProvider implements MessagingProvider {
   }
 }
 
-export function getMessagingProvider(name: string): MessagingProvider {
+export function getMessagingProvider(_name: string): MessagingProvider {
   // Future: twilio | meta_whatsapp | firebase | aws_ses | sendgrid
   return new StubMessagingProvider();
 }

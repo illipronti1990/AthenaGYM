@@ -28,6 +28,7 @@ import {
   UnitGuard,
 } from '../common/guards/rbac.guards';
 import { AuthUser } from './auth.types';
+import { AccountAccessService } from './account-access.service';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import {
@@ -36,8 +37,10 @@ import {
   DevLoginDto,
   InviteUserDto,
   LoginEventDto,
+  ResendAccessCodeDto,
   ResetPasswordDto,
   UpdateProfileDto,
+  VerifyAccessCodeDto,
 } from './dto/auth.dto';
 import {
   InMemoryRateLimitGuard,
@@ -47,7 +50,10 @@ import {
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly accounts: AccountAccessService,
+  ) {}
 
   @Post('dev-login')
   @ApiOperation({ summary: 'DEV only — login against Supabase profiles (no Auth API)' })
@@ -140,6 +146,35 @@ export class AuthController {
   @ApiOperation({ summary: 'Accept invite and set password' })
   accept(@Body() dto: AcceptInviteDto) {
     return this.auth.accept(dto);
+  }
+
+  @Post('access-code/verify')
+  @UseGuards(InMemoryRateLimitGuard)
+  @ThrottleLimit(8, 60)
+  @ApiOperation({ summary: 'Verify email access code and set password' })
+  verifyAccessCode(@Body() dto: VerifyAccessCodeDto) {
+    return this.accounts.verifyAccessCode(dto);
+  }
+
+  @Post('access-code/resend')
+  @UseGuards(InMemoryRateLimitGuard)
+  @ThrottleLimit(3, 60)
+  @ApiOperation({ summary: 'Resend access code to email (public)' })
+  resendAccessCode(@Body() dto: ResendAccessCodeDto) {
+    return this.accounts.resendAccessCode(dto.email);
+  }
+
+  @Post('access-code/issue')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, PermissionsGuard, CompanyGuard)
+  @Permissions('users.create', 'students.create')
+  @ApiOperation({ summary: 'Admin: issue a new 15-minute access code' })
+  issueAccessCode(
+    @CurrentUser() user: AuthUser,
+    @CurrentAuth() auth: AuthContext,
+    @Body() dto: ResendAccessCodeDto,
+  ) {
+    return this.accounts.issueAccessCodeForAdmin(auth, dto.email, user);
   }
 
   @Post('change-password')

@@ -233,7 +233,7 @@ export class SalesController {
   }
 
   @Post('enrollments/:id/renew')
-  @Permissions('sales.update')
+  @Permissions('sales.update', 'students.update')
   renewEnrollment(
     @CurrentUser() user: AuthUser,
     @CurrentAuth() auth: AuthContext,
@@ -244,7 +244,7 @@ export class SalesController {
   }
 
   @Post('enrollments/:id/freeze')
-  @Permissions('sales.update')
+  @Permissions('sales.update', 'students.update')
   freezeEnrollment(
     @CurrentUser() user: AuthUser,
     @CurrentAuth() auth: AuthContext,
@@ -255,7 +255,7 @@ export class SalesController {
   }
 
   @Post('enrollments/:id/unfreeze')
-  @Permissions('sales.update')
+  @Permissions('sales.update', 'students.update')
   unfreezeEnrollment(
     @CurrentUser() user: AuthUser,
     @CurrentAuth() auth: AuthContext,
@@ -265,7 +265,7 @@ export class SalesController {
   }
 
   @Post('enrollments/:id/cancel')
-  @Permissions('sales.update')
+  @Permissions('sales.update', 'students.update')
   cancelEnrollment(
     @CurrentUser() user: AuthUser,
     @CurrentAuth() auth: AuthContext,
@@ -276,7 +276,7 @@ export class SalesController {
   }
 
   @Post('enrollments/:id/change-plan')
-  @Permissions('sales.update')
+  @Permissions('sales.update', 'students.update')
   changePlan(
     @CurrentUser() user: AuthUser,
     @CurrentAuth() auth: AuthContext,

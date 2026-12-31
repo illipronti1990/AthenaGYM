@@ -23,6 +23,8 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: WORKER_API_SECRET
+        sync: false
       - key: API_URL
         value: https://api.movvoerp.com.br/api/v1
       - key: OTEL_SERVICE_NAME

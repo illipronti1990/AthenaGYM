@@ -65,14 +65,14 @@ export class AnalyticsLookupsStore {
     for (const s of students || []) {
       const { data: last } = await this.admin()
         .from('checkins')
-        .select('checked_in_at')
+        .select('created_at')
         .eq('company_id', companyId)
         .eq('student_id', String(s.id))
-        .is('deleted_at', null)
-        .order('checked_in_at', { ascending: false })
+        .eq('direction', 'in')
+        .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
-      if (!last || String(last.checked_in_at) < `${cutoff}T00:00:00.000Z`) {
+      if (!last || String(last.created_at) < `${cutoff}T00:00:00.000Z`) {
         result.push({ id: String(s.id), name: String(s.full_name) });
       }
     }

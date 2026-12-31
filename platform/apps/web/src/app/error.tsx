@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { MOVVO_PRODUCT } from '@movvo/shared';
+import { reportClientError } from '@movvo/ui';
 
 export default function GlobalError({
   error,
@@ -12,7 +13,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error(error);
+    reportClientError(error, 'error-boundary', error.digest);
   }, [error]);
 
   return (

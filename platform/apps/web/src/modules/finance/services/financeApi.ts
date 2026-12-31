@@ -140,7 +140,7 @@ export const financeApi = {
     }),
 
   renewDue: (t: string) =>
-    apiFetch<{ renewed: number }>('/finance/subscriptions/renew-due', t, {
+    apiFetch<{ renewed: number; skipped: number; failed: number }>('/finance/subscriptions/renew-due', t, {
       method: 'POST',
       body: '{}',
     }),

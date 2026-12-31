@@ -2,8 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import type { Enrollment, RenewalDueItem } from '@movvo/shared';
-import { ENROLLMENT_STATUS_LABELS, type EnrollmentStatus } from '@movvo/shared';
+import {
+  ENROLLMENT_STATUS_LABELS,
+  type Enrollment,
+  type EnrollmentStatus,
+  type RenewalDueItem,
+} from '@movvo/shared';
 import { Button, formatCurrencyBRL } from '@movvo/ui';
 import { matriculasApi } from '../services/matriculasApi';
 import { useToast } from '@/components/ui/Toast';

@@ -45,6 +45,35 @@ export async function apiResetPassword(email: string) {
   });
 }
 
+export async function apiVerifyAccessCode(body: {
+  email: string;
+  code: string;
+  password: string;
+}) {
+  return apiFetch<{ ok: boolean }>('/auth/access-code/verify', null, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function apiResendAccessCode(email: string) {
+  return apiFetch<{ ok: boolean }>('/auth/access-code/resend', null, {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function apiIssueAccessCode(accessToken: string, email: string) {
+  return apiFetch<{ ok: boolean; email: string; debugCode?: string }>(
+    '/auth/access-code/issue',
+    accessToken,
+    {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    },
+  );
+}
+
 export async function apiAcceptInvite(body: {
   token: string;
   password: string;
@@ -87,6 +116,10 @@ export async function apiListUsers(accessToken: string, companyId?: string) {
   return apiFetch<UserListItem[]>('/users', accessToken, { companyId });
 }
 
+export async function apiListTrainers(accessToken: string, companyId?: string) {
+  return apiFetch<UserListItem[]>('/users/trainers', accessToken, { companyId });
+}
+
 export async function apiDeleteUser(accessToken: string, id: string) {
   return apiFetch<{ ok: boolean }>(`/users/${id}`, accessToken, {
     method: 'DELETE',
@@ -110,6 +143,8 @@ export async function apiInviteUser(
     userId?: string;
     temporaryPassword?: string;
     status?: string;
+    accessCodeSent?: boolean;
+    debugCode?: string;
   }>('/auth/invite', accessToken, {
     method: 'POST',
     body: JSON.stringify(body),

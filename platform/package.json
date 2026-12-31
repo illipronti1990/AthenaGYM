@@ -5,11 +5,15 @@
   "description": "Movvo Platform — SaaS (Sprint 8 BI Analytics)",
   "scripts": {
     "ports:free": "node scripts/free-ports.js",
+    "predev": "pnpm build:packages",
     "dev": "pnpm --parallel --filter @movvo/api --filter @movvo/web dev",
     "dev:fresh": "pnpm ports:free && node -e \"require('fs').rmSync('apps/web/.next',{recursive:true,force:true})\" && pnpm dev",
+    "predev:api": "pnpm build:packages",
     "dev:api": "pnpm --filter @movvo/api dev",
     "dev:web": "pnpm --filter @movvo/web dev",
+    "predev:worker": "pnpm --filter @movvo/shared build",
     "dev:worker": "pnpm --filter @movvo/worker start:dev",
+    "predev:all": "pnpm build:packages",
     "dev:all": "pnpm --parallel --filter @movvo/api --filter @movvo/web --filter @movvo/worker dev",
     "build": "pnpm -r run build",
     "build:packages": "pnpm -r --filter \"./packages/*\" run build",
@@ -17,7 +21,10 @@
     "build:api:prod": "pnpm --filter @movvo/api... run build",
     "build:web:prod": "pnpm --filter @movvo/shared build && pnpm --filter @movvo/web build",
     "check:deploy-env": "node scripts/check-deploy-env.mjs",
-    "lint": "pnpm -r run lint",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "lint:types": "eslint --config eslint.typed.config.mjs .",
+    "lint:workspaces": "pnpm -r run lint",
     "start:api": "pnpm --filter @movvo/api start",
     "start:api:prod": "pnpm --filter @movvo/api start:prod",
     "start:web": "pnpm --filter @movvo/web start",
@@ -31,9 +38,17 @@
   },
   "packageManager": "pnpm@9.15.0",
   "devDependencies": {
+    "@eslint/js": "^9",
+    "@next/eslint-plugin-next": "^15.1.3",
     "@playwright/test": "^1.49.1",
     "@types/node": "^26.1.1",
+    "eslint": "^9",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-import-x": "^4.17.1",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.12.0",
     "sharp": "^0.35.3",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.69.0"
   }
 }

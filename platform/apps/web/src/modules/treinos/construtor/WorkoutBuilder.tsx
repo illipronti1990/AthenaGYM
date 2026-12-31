@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   DndContext,
   PointerSensor,
@@ -17,7 +18,9 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Exercise, Workout, WorkoutExercise, WorkoutSplitType } from '@movvo/shared';
+import { Button, Modal } from '@movvo/ui';
 import { workoutsApi } from '@/modules/workouts/services/workoutsApi';
+import { useToast } from '@/components/ui/Toast';
 import { AlunoSelect } from '@/modules/alunos/components/AlunoSelect';
 import { SplitPicker } from './SplitPicker';
 import { SignWorkoutBar } from './SignWorkoutBar';
@@ -143,6 +146,25 @@ function toDraft(ex: WorkoutExercise, name: string): DraftRow {
   };
 }
 
+function toExercisePayload(rows: DraftRow[]) {
+  return rows.map((r, i) => {
+    const sets = Math.max(1, Math.round(Number(r.sets)) || 3);
+    const rest = Number.isFinite(r.restSeconds) ? Math.max(0, Math.round(r.restSeconds)) : 60;
+    const rpeNum = r.rpe.trim() ? Number(r.rpe) : NaN;
+    return {
+      exerciseId: r.exerciseId,
+      sortOrder: i + 1,
+      sets,
+      repetitions: r.repetitions.trim() || '10',
+      load: r.load.trim() || undefined,
+      restSeconds: rest,
+      rpe: Number.isFinite(rpeNum) ? rpeNum : undefined,
+      dayLabel: r.dayLabel.trim() || undefined,
+      cadence: r.cadence.trim() || undefined,
+    };
+  });
+}
+
 export function WorkoutBuilder({
   accessToken,
   workoutId,
@@ -158,7 +180,18 @@ export function WorkoutBuilder({
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState<'idle' | 'save' | 'publish'>('idle');
+  const [publishedOpen, setPublishedOpen] = useState(false);
+  const { push } = useToast();
+  const router = useRouter();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const busy = saving !== 'idle';
+
+  function goToStudentWorkouts() {
+    if (!studentId) return;
+    setPublishedOpen(false);
+    router.push(`/app/alunos/${studentId}?tab=workouts`);
+  }
 
   useEffect(() => {
     workoutsApi
@@ -211,52 +244,56 @@ export function WorkoutBuilder({
   }
 
   async function save(publish = false) {
+    if (busy) return;
     setError(null);
     setMsg(null);
     if (!studentId) {
-      setError('Selecione um aluno');
+      const text = 'Selecione um aluno';
+      setError(text);
+      push(text, 'error');
       return;
     }
-    const exercises = rows.map((r, i) => ({
-      exerciseId: r.exerciseId,
-      sortOrder: i + 1,
-      sets: r.sets,
-      repetitions: r.repetitions,
-      load: r.load || undefined,
-      restSeconds: r.restSeconds,
-      rpe: r.rpe ? Number(r.rpe) : undefined,
-      dayLabel: r.dayLabel || undefined,
-      cadence: r.cadence || undefined,
-    }));
+    if (!name.trim()) {
+      const text = 'Informe o nome do treino';
+      setError(text);
+      push(text, 'error');
+      return;
+    }
+    const exercises = toExercisePayload(rows);
+    setSaving(publish ? 'publish' : 'save');
     try {
       let w: Workout;
       if (workout?.id) {
         w = await workoutsApi.updateWorkout(accessToken, workout.id, {
-          name,
+          name: name.trim(),
           splitType,
           exercises,
           status: publish ? 'published' : undefined,
         });
-        if (rows.length) {
-          await workoutsApi.reorderExercises(
-            accessToken,
-            workout.id,
-            (w.exercises || []).map((e) => e.id),
-          );
-        }
       } else {
         w = await workoutsApi.createWorkout(accessToken, {
           studentId,
-          name,
+          name: name.trim(),
           splitType,
           exercises,
           publish,
         });
       }
       setWorkout(w);
-      setMsg(publish ? 'Treino publicado' : 'Treino salvo');
+      const nameMap = new Map(library.map((e) => [e.id, e.name]));
+      setRows((w.exercises || []).map((ex) => toDraft(ex, nameMap.get(ex.exerciseId) || ex.exerciseId)));
+      if (publish) {
+        setPublishedOpen(true);
+        return;
+      }
+      setMsg('Treino salvo');
+      push('Treino salvo', 'success');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'erro');
+      const text = err instanceof Error ? err.message : 'Falha ao salvar o treino';
+      setError(text);
+      push(text, 'error');
+    } finally {
+      setSaving('idle');
     }
   }
 
@@ -274,18 +311,40 @@ export function WorkoutBuilder({
           />
         </label>
         <SplitPicker value={splitType} onChange={setSplitType} />
-        <button type="button" className="movvo-btn" onClick={() => save(false)} data-testid="workout-save">
-          Salvar
-        </button>
-        <button
+        <Button
           type="button"
-          className="movvo-btn movvo-btn-primary"
-          onClick={() => save(true)}
+          variant="secondary"
+          loading={saving === 'save'}
+          loadingLabel="Salvando…"
+          disabled={busy}
+          onClick={() => void save(false)}
+          data-testid="workout-save"
+        >
+          Salvar
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          loading={saving === 'publish'}
+          loadingLabel="Publicando…"
+          disabled={busy}
+          onClick={() => void save(true)}
           data-testid="workout-publish"
         >
           Publicar
-        </button>
+        </Button>
       </div>
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {msg ? <p className="text-sm text-emerald-500">{msg}</p> : null}
+
+      <Modal open={publishedOpen} title="Treino publicado" onClose={goToStudentWorkouts}>
+        <p className="text-sm text-[var(--muted)]">O treino foi publicado com sucesso.</p>
+        <div className="mt-6 flex justify-end">
+          <Button type="button" onClick={goToStudentWorkouts} data-testid="workout-published-ok">
+            OK
+          </Button>
+        </div>
+      </Modal>
 
       {workout ? <SignWorkoutBar accessToken={accessToken} workout={workout} onSigned={setWorkout} /> : null}
 
@@ -337,8 +396,6 @@ export function WorkoutBuilder({
         </div>
       </div>
 
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
-      {msg ? <p className="text-sm text-[var(--muted)]">{msg}</p> : null}
     </div>
   );
 }

@@ -152,9 +152,9 @@ export class AnalyticsOltpStore {
       .from('checkins')
       .select('id', { count: 'exact', head: true })
       .eq('company_id', companyId)
-      .is('deleted_at', null)
-      .gte('checked_in_at', `${from}T00:00:00.000Z`)
-      .lte('checked_in_at', `${to}T23:59:59.999Z`);
+      .eq('direction', 'in')
+      .gte('created_at', `${from}T00:00:00.000Z`)
+      .lte('created_at', `${to}T23:59:59.999Z`);
     if (unitId) q = q.eq('unit_id', unitId);
     const { count } = await q;
     return count || 0;

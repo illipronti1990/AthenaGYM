@@ -14,7 +14,7 @@ import type {
   Supplier,
 } from '@movvo/shared';
 import { productMargin, hasAnyPermission } from '@movvo/shared';
-import { Button } from '@movvo/ui';
+import { Button, formatPhoneMask } from '@movvo/ui';
 import { listAlunos } from '@/modules/alunos/services/alunosApi';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
@@ -773,9 +773,12 @@ export function SuppliersPanel({ accessToken }: { accessToken: string }) {
           />
           <input
             className="movvo-input"
-            placeholder="Telefone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            placeholder="(11) 91234-4567"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={15}
+            value={formatPhoneMask(phone)}
+            onChange={(e) => setPhone(formatPhoneMask(e.target.value))}
           />
           <input
             className="movvo-input"

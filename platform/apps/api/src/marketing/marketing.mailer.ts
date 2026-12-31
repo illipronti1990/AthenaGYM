@@ -26,6 +26,7 @@ export class MarketingMailer {
     subject: string;
     html: string;
     leadId?: string | null;
+    attachments?: Array<{ filename: string; content: string }>;
   }) {
     const apiKey = this.config.get<string>('RESEND_API_KEY');
     const from =
@@ -48,6 +49,7 @@ export class MarketingMailer {
             to: [opts.to],
             subject: opts.subject,
             html: opts.html,
+            ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
           }),
         });
         const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };

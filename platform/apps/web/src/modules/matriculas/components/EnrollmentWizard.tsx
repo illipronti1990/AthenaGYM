@@ -2,24 +2,53 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Plan, StudentListItem } from '@movvo/shared';
-import { PLAN_TYPE_LABELS, type PlanType } from '@movvo/shared';
+import {
+  PLAN_TYPE_LABELS,
+  type Plan,
+  type PlanType,
+  type StudentListItem,
+} from '@movvo/shared';
 import {
   Button,
   FormInput,
   FormRow,
   FormSection,
   FormSelect,
+  PhoneInput,
+  CpfInput,
   SignaturePad,
   Wizard,
   formatCurrencyBRL,
+  formatPhoneMask,
   type WizardStep,
 } from '@movvo/ui';
 import { listAlunos } from '@/modules/alunos/services/alunosApi';
 import { matriculasApi } from '../services/matriculasApi';
+import { apiGetMe } from '@/services/api';
 import { useToast } from '@/components/ui/Toast';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { ContractPreview } from './ContractPreview';
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(value: unknown): value is string {
+  return typeof value === 'string' && UUID_RE.test(value);
+}
+
+const PAYMENT_OPTIONS = [
+  { value: 'pix', label: 'PIX' },
+  { value: 'cartao', label: 'Cartão' },
+  { value: 'boleto', label: 'Boleto' },
+  { value: 'dinheiro', label: 'Dinheiro' },
+  { value: 'debito_automatico', label: 'Débito automático' },
+  { value: 'outros', label: 'Outros' },
+] as const;
+
+function isPartnerPassPlan(name: string) {
+  const n = name.toLowerCase();
+  return n.includes('gympass') || n.includes('totalpass') || n.includes('wellhub');
+}
 
 const STEPS: WizardStep[] = [
   { id: 'student', title: 'Aluno', description: 'Buscar ou cadastrar' },
@@ -50,11 +79,13 @@ export function EnrollmentWizard({
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [cpf, setCpf] = useState('');
+  const [email, setEmail] = useState('');
   const [planId, setPlanId] = useState('');
   const [discountPercent, setDiscountPercent] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState('pix');
   const [signatureData, setSignatureData] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [resolvedUnitId, setResolvedUnitId] = useState(unitId);
 
   useUnsavedChanges(dirty && step < STEPS.length - 1);
 
@@ -74,7 +105,8 @@ export function EnrollmentWizard({
       if (raw) {
         const d = JSON.parse(raw) as Record<string, unknown>;
         if (typeof d.fullName === 'string') setFullName(d.fullName);
-        if (typeof d.phone === 'string') setPhone(d.phone);
+        if (typeof d.phone === 'string') setPhone(formatPhoneMask(d.phone));
+        if (typeof d.email === 'string') setEmail(d.email);
         if (typeof d.planId === 'string') setPlanId(d.planId);
         if (typeof d.discountPercent === 'number') setDiscountPercent(d.discountPercent);
         if (typeof d.paymentMethod === 'string') setPaymentMethod(d.paymentMethod);
@@ -85,12 +117,27 @@ export function EnrollmentWizard({
   }, [accessToken, push]);
 
   useEffect(() => {
+    if (isUuid(resolvedUnitId)) return;
+    void apiGetMe(accessToken)
+      .then((me) => {
+        const resolved = [
+          me.auth.defaultUnitId,
+          me.profile.defaultUnitId,
+          ...me.auth.unitIds,
+          me.units[0]?.id,
+        ].find(isUuid);
+        if (resolved) setResolvedUnitId(resolved);
+      })
+      .catch(() => undefined);
+  }, [accessToken, resolvedUnitId]);
+
+  useEffect(() => {
     if (!dirty) return;
     sessionStorage.setItem(
       DRAFT_KEY,
-      JSON.stringify({ fullName, phone, planId, discountPercent, paymentMethod }),
+      JSON.stringify({ fullName, phone, email, planId, discountPercent, paymentMethod }),
     );
-  }, [dirty, fullName, phone, planId, discountPercent, paymentMethod]);
+  }, [dirty, fullName, phone, email, planId, discountPercent, paymentMethod]);
 
   const selectedPlan = useMemo(() => plans.find((p) => p.id === planId), [plans, planId]);
   const selectedStudent = useMemo(
@@ -108,7 +155,7 @@ export function EnrollmentWizard({
     step === 0
       ? mode === 'search'
         ? Boolean(studentId)
-        : fullName.trim().length >= 2
+        : fullName.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
       : step === 1
         ? Boolean(planId)
         : step === 4
@@ -127,7 +174,8 @@ export function EnrollmentWizard({
         fullName: mode === 'new' ? fullName : selectedStudent?.fullName,
         phone: mode === 'new' ? phone || undefined : undefined,
         cpf: mode === 'new' ? cpf || undefined : undefined,
-        unitId: unitId || undefined,
+        email: mode === 'new' ? email.trim() || undefined : undefined,
+        unitId: isUuid(resolvedUnitId) ? resolvedUnitId : undefined,
         planId: selectedPlan.id,
         discountPercent,
         discountAmount,
@@ -137,7 +185,11 @@ export function EnrollmentWizard({
       });
       sessionStorage.removeItem(DRAFT_KEY);
       setDirty(false);
-      push('Matrícula concluída com sucesso');
+      push(
+        mode === 'new' && email.trim()
+          ? 'Matrícula concluída. Contrato e código de acesso enviados por e-mail.'
+          : 'Matrícula concluída com sucesso',
+      );
       router.push(`/app/matriculas/${result.enrollment.id}`);
     } catch (e) {
       push(e instanceof Error ? e.message : 'Falha na matrícula', 'error');
@@ -190,6 +242,7 @@ export function EnrollmentWizard({
               ]}
             />
           ) : (
+            <>
             <FormRow>
               <FormInput
                 label="Nome"
@@ -200,23 +253,37 @@ export function EnrollmentWizard({
                   markDirty();
                 }}
               />
-              <FormInput
+              <PhoneInput
                 label="Telefone"
                 value={phone}
-                onChange={(e) => {
-                  setPhone(e.target.value);
-                  markDirty();
-                }}
-              />
-              <FormInput
-                label="CPF"
-                value={cpf}
-                onChange={(e) => {
-                  setCpf(e.target.value);
+                onChange={(masked) => {
+                  setPhone(masked);
                   markDirty();
                 }}
               />
             </FormRow>
+            <FormRow>
+              <CpfInput
+                value={cpf}
+                onChange={(masked) => {
+                  setCpf(masked);
+                  markDirty();
+                }}
+              />
+              <FormInput
+                label="E-mail"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="aluno@email.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  markDirty();
+                }}
+              />
+            </FormRow>
+            </>
           )}
         </FormSection>
       ) : null}
@@ -230,6 +297,7 @@ export function EnrollmentWizard({
                 type="button"
                 onClick={() => {
                   setPlanId(plan.id);
+                  if (isPartnerPassPlan(plan.name)) setPaymentMethod('outros');
                   markDirty();
                 }}
                 className={`rounded-2xl border p-4 text-left transition ${
@@ -282,13 +350,8 @@ export function EnrollmentWizard({
               setPaymentMethod(e.target.value);
               markDirty();
             }}
-            options={[
-              { value: 'pix', label: 'PIX' },
-              { value: 'cartao', label: 'Cartão' },
-              { value: 'boleto', label: 'Boleto' },
-              { value: 'dinheiro', label: 'Dinheiro' },
-              { value: 'debito_automatico', label: 'Débito automático' },
-            ]}
+            options={[...PAYMENT_OPTIONS]}
+            hint="Gympass, TotalPass e similares: use Outros."
           />
         </FormSection>
       ) : null}
@@ -327,6 +390,11 @@ export function EnrollmentWizard({
               <strong>Aluno:</strong>{' '}
               {mode === 'new' ? fullName : selectedStudent?.fullName || '—'}
             </li>
+            {mode === 'new' && email ? (
+              <li>
+                <strong>E-mail:</strong> {email}
+              </li>
+            ) : null}
             <li>
               <strong>Plano:</strong> {selectedPlan?.name || '—'}
             </li>
@@ -334,7 +402,8 @@ export function EnrollmentWizard({
               <strong>Valor:</strong> {formatCurrencyBRL(finalPrice)}
             </li>
             <li>
-              <strong>Pagamento:</strong> {paymentMethod}
+              <strong>Pagamento:</strong>{' '}
+              {PAYMENT_OPTIONS.find((o) => o.value === paymentMethod)?.label || paymentMethod}
             </li>
             <li>
               <strong>Assinatura:</strong> {signatureData ? 'Registrada' : 'Pendente'}

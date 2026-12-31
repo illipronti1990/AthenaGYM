@@ -612,7 +612,7 @@ export class OperationsRepository {
   }
 
   async getAccessRules(companyId: string, unitId?: string | null): Promise<AccessRules> {
-    let q = this.admin().from('access_rules').select('*').eq('company_id', companyId);
+    const q = this.admin().from('access_rules').select('*').eq('company_id', companyId);
     if (unitId) {
       const { data } = await q.eq('unit_id', unitId).maybeSingle();
       if (data) return this.mapAccessRules(data as Record<string, unknown>);

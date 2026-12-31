@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MinLength,
 } from 'class-validator';
 import { IsUuidString } from '../../common/validators/is-uuid-string';
@@ -71,6 +72,28 @@ export class ChangePasswordDto {
 
 export class ResetPasswordDto {
   @ApiProperty({ example: 'admin@athena.gym' })
+  @IsEmail()
+  email!: string;
+}
+
+export class VerifyAccessCodeDto {
+  @ApiProperty({ example: 'novo@academia.com' })
+  @IsEmail()
+  email!: string;
+
+  @ApiProperty({ example: '123456' })
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'Informe o código de 6 dígitos' })
+  code!: string;
+
+  @ApiProperty({ minLength: 8 })
+  @IsString()
+  @MinLength(8)
+  password!: string;
+}
+
+export class ResendAccessCodeDto {
+  @ApiProperty({ example: 'novo@academia.com' })
   @IsEmail()
   email!: string;
 }

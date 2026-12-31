@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { E2E_EMAIL, E2E_PASSWORD, E2E_STUDENT_EMAIL, E2E_TRAINER_EMAIL } from './helpers/e2eEnv';
+import { E2E_EMAIL, E2E_PASSWORD } from './helpers/e2eEnv';
 import { createHmac } from 'crypto';
 
 const WEB = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';

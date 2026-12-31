@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { E2E_EMAIL, E2E_PASSWORD, E2E_STUDENT_EMAIL, E2E_TRAINER_EMAIL } from './helpers/e2eEnv';
+import { E2E_EMAIL, E2E_PASSWORD, E2E_STUDENT_EMAIL } from './helpers/e2eEnv';
 
 const WEB = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';

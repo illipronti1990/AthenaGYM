@@ -61,6 +61,7 @@ export interface WorkoutExercise {
   dayLabel: string | null;
   supersetGroup: string | null;
   notes: string | null;
+  exerciseName?: string;
   exercise?: Exercise;
 }
 

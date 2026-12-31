@@ -1,3 +1,5 @@
+import type { DashboardRecentRegistrations } from '../dashboard/types';
+
 export type EmployeeStatus = 'active' | 'inactive' | 'vacation' | 'leave';
 export type ScheduleKind = 'work' | 'off' | 'swap' | 'vacation' | 'training';
 export type AssetStatus = 'active' | 'maintenance' | 'retired' | 'lost';
@@ -155,6 +157,7 @@ export interface AdminDashboardKpis {
   documentsExpiringSoon: number;
   maintenanceCostMonth: number;
   incidentsThisMonth: number;
+  recentRegistrations: DashboardRecentRegistrations;
 }
 
 export interface AdminCalendarEvent {

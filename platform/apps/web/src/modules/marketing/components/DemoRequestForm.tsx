@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { formatPhoneMask } from '@movvo/ui';
 import { marketingApi } from '../services/marketingApi';
 import { trackEvent } from '../lib/analytics';
 
@@ -154,7 +155,16 @@ export function DemoRequestForm({
         </label>
         <label>
           WhatsApp
-          <input required data-testid="demo-whatsapp" value={form.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />
+          <input
+            required
+            data-testid="demo-whatsapp"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={15}
+            placeholder="(11) 91234-4567"
+            value={formatPhoneMask(form.whatsapp)}
+            onChange={(e) => set('whatsapp', formatPhoneMask(e.target.value))}
+          />
         </label>
         <label>
           Número de alunos

@@ -39,10 +39,14 @@ export class RedisCacheService implements OnModuleDestroy {
         lazyConnect: true,
         connectTimeout: 3000,
       });
-      void this.client.connect().catch((e) => {
+      const client = this.client;
+      client.on('error', (e) => this.logger.debug(`Redis error: ${e.message}`));
+      void client.connect().catch((e) => {
         this.logger.warn(`Redis connect failed: ${e instanceof Error ? e.message : e}`);
         this.disabled = true;
         this.client = null;
+        // Without this ioredis keeps retrying forever and floods the log.
+        client.disconnect();
       });
     } catch (e) {
       this.logger.warn(`Redis init failed: ${e instanceof Error ? e.message : e}`);

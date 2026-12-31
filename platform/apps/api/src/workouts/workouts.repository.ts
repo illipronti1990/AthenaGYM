@@ -6,8 +6,6 @@ import type {
   CoachDashboard,
   Exercise,
   ProgressPhoto,
-  ProgressPoint,
-  ProgressSummary,
   TrainingTimelineItem,
   Workout,
   WorkoutChangeLog,
@@ -68,6 +66,7 @@ export class WorkoutsRepository {
       dayLabel: row.day_label ? String(row.day_label) : null,
       supersetGroup: row.superset_group ? String(row.superset_group) : null,
       notes: row.notes ? String(row.notes) : null,
+      exerciseName: row.exercise_name ? String(row.exercise_name) : undefined,
     };
   }
 
@@ -228,7 +227,11 @@ export class WorkoutsRepository {
     if (error) throw error;
   }
 
-  async listWorkouts(companyId: string, studentId?: string) {
+  async listWorkouts(
+    companyId: string,
+    studentId?: string,
+    opts?: { withExercises?: boolean; statuses?: string[] },
+  ) {
     let q = this.admin()
       .from('workouts')
       .select('*')
@@ -236,9 +239,12 @@ export class WorkoutsRepository {
       .is('deleted_at', null)
       .order('updated_at', { ascending: false });
     if (studentId) q = q.eq('student_id', studentId);
+    if (opts?.statuses?.length) q = q.in('status', opts.statuses);
     const { data, error } = await q;
     if (error) throw error;
-    return (data || []).map((r) => this.mapWorkout(r as Record<string, unknown>));
+    const workouts = (data || []).map((r) => this.mapWorkout(r as Record<string, unknown>));
+    if (!opts?.withExercises || !workouts.length) return workouts;
+    return this.attachExercises(workouts);
   }
 
   async getWorkout(companyId: string, id: string) {
@@ -262,7 +268,44 @@ export class WorkoutsRepository {
       .eq('workout_id', workoutId)
       .order('sort_order');
     if (error) throw error;
-    return (data || []).map((r) => this.mapWorkoutExercise(r as Record<string, unknown>));
+    return this.withExerciseNames(
+      (data || []).map((r) => this.mapWorkoutExercise(r as Record<string, unknown>)),
+    );
+  }
+
+  private async attachExercises(workouts: Workout[]) {
+    const ids = workouts.map((w) => w.id);
+    const { data, error } = await this.admin()
+      .from('workout_exercises')
+      .select('*')
+      .in('workout_id', ids)
+      .order('sort_order');
+    if (error) throw error;
+    const named = await this.withExerciseNames(
+      (data || []).map((r) => this.mapWorkoutExercise(r as Record<string, unknown>)),
+    );
+    const byWorkout = new Map<string, WorkoutExercise[]>();
+    for (const row of named) {
+      const list = byWorkout.get(row.workoutId) || [];
+      list.push(row);
+      byWorkout.set(row.workoutId, list);
+    }
+    return workouts.map((w) => ({ ...w, exercises: byWorkout.get(w.id) || [] }));
+  }
+
+  private async withExerciseNames(items: WorkoutExercise[]) {
+    const ids = [...new Set(items.map((i) => i.exerciseId).filter(Boolean))];
+    if (!ids.length) return items;
+    const { data, error } = await this.admin()
+      .from('exercises')
+      .select('id, name')
+      .in('id', ids);
+    if (error) throw error;
+    const names = new Map((data || []).map((r) => [String(r.id), String(r.name)]));
+    return items.map((item) => ({
+      ...item,
+      exerciseName: names.get(item.exerciseId) || item.exerciseName,
+    }));
   }
 
   async createWorkout(row: Record<string, unknown>) {
@@ -283,6 +326,31 @@ export class WorkoutsRepository {
     if (error) throw error;
     const exercises = await this.listWorkoutExercises(id);
     return this.mapWorkout(data as Record<string, unknown>, exercises);
+  }
+
+  async softDeleteWorkout(companyId: string, id: string) {
+    const { data, error } = await this.admin()
+      .from('workouts')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('company_id', companyId)
+      .eq('id', id)
+      .is('deleted_at', null)
+      .select('*')
+      .maybeSingle();
+    if (error) throw error;
+    return data ? this.mapWorkout(data as Record<string, unknown>) : null;
+  }
+
+  async softDeleteAiDraftsForStudent(companyId: string, studentId: string) {
+    const { error } = await this.admin()
+      .from('workouts')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('company_id', companyId)
+      .eq('student_id', studentId)
+      .eq('source', 'ai')
+      .eq('status', 'draft')
+      .is('deleted_at', null);
+    if (error) throw error;
   }
 
   async replaceWorkoutExercises(workoutId: string, rows: Record<string, unknown>[]) {

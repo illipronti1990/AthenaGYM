@@ -39,6 +39,8 @@ export function CpfInput({
       }}
       inputMode="numeric"
       autoComplete="off"
+      maxLength={14}
+      placeholder="000.000.000-00"
       state={state}
       hint={hint}
       disabled={disabled}
@@ -71,6 +73,9 @@ export function PhoneInput({
         onChange(formatPhoneMask(d), d);
       }}
       inputMode="tel"
+      autoComplete="tel"
+      maxLength={15}
+      placeholder="(11) 91234-4567"
       state={state ?? (digits.length === 0 ? 'idle' : valid ? 'valid' : 'invalid')}
       hint={hint ?? (digits.length === 0 ? undefined : valid ? 'Número válido' : 'Telefone incompleto')}
       data-testid="phone-input"

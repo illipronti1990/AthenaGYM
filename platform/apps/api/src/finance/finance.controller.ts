@@ -23,6 +23,7 @@ import {
 } from '../common/guards/rbac.guards';
 import { AuthUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { WorkerSecretGuard } from '../security/worker-secret.guard';
 import {
   CashSessionAmountDto,
   CloseCashSessionDto,
@@ -517,7 +518,14 @@ export class FinanceController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, PermissionsGuard, CompanyGuard, UnitGuard)
   @Permissions('finance.create')
-  renewDue() {
-    return this.finance.renewDueSubscriptions();
+  renewDue(@CurrentAuth() auth: AuthContext) {
+    return this.finance.renewDueSubscriptions(auth);
+  }
+
+  @Post('internal/renew-due')
+  @UseGuards(WorkerSecretGuard)
+  @ApiOperation({ summary: 'Worker only: renew due subscriptions of every company' })
+  renewAllDue() {
+    return this.finance.renewAllDueSubscriptions();
   }
 }

@@ -1,9 +1,10 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 @Injectable()
 export class SupabaseService implements OnModuleInit {
+  private readonly logger = new Logger(SupabaseService.name);
   private admin!: SupabaseClient;
   private anon!: SupabaseClient;
 
@@ -15,7 +16,7 @@ export class SupabaseService implements OnModuleInit {
     const serviceKey = this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY') || '';
     if (!url || !serviceKey) {
       // Allow boot without secrets for lint/build; runtime calls will fail clearly.
-      console.warn('[supabase] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing');
+      this.logger.warn('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing');
     }
     this.admin = createClient(url || 'http://localhost', serviceKey || 'missing', {
       auth: { persistSession: false, autoRefreshToken: false },

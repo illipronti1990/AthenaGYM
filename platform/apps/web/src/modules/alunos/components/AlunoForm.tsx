@@ -22,7 +22,7 @@ import {
 } from '@movvo/ui';
 import { createAluno, updateAluno } from '../services/alunosApi';
 import { salesApi } from '@/modules/sales/services/salesApi';
-import { apiGetMe, apiListUsers } from '@/services/api';
+import { apiGetMe, apiIssueAccessCode, apiListTrainers } from '@/services/api';
 import { useToast } from '@/components/ui/Toast';
 import { formsApi } from '@/modules/forms/services/formsApi';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
@@ -50,18 +50,6 @@ const GENDER_OPTIONS = [
   { value: 'outro', label: 'Outro' },
   { value: 'nao_informado', label: 'Prefiro não informar' },
 ] as const;
-
-function isTrainerUser(u: UserListItem) {
-  return u.roles.some((r) => {
-    const n = r.toLowerCase();
-    return (
-      n.includes('professor') ||
-      n.includes('trainer') ||
-      n.includes('treinador') ||
-      n.includes('personal')
-    );
-  });
-}
 
 export function AlunoForm({
   accessToken,
@@ -105,6 +93,7 @@ export function AlunoForm({
   const router = useRouter();
   const { push } = useToast();
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [unitId, setUnitId] = useState(initialUnitId);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -160,10 +149,10 @@ export function AlunoForm({
       try {
         const [p, users] = await Promise.all([
           salesApi.plans(accessToken).catch(() => [] as Plan[]),
-          apiListUsers(accessToken).catch(() => [] as UserListItem[]),
+          apiListTrainers(accessToken).catch(() => [] as UserListItem[]),
         ]);
         setPlans(p.filter((x) => x.active !== false));
-        setTrainers(users.filter(isTrainerUser));
+        setTrainers(users);
       } catch {
         /* selects vazios */
       }
@@ -319,7 +308,13 @@ export function AlunoForm({
         ? await updateAluno(accessToken, studentId, payload)
         : await createAluno(accessToken, payload);
       setDirty(false);
-      push(studentId ? 'Aluno atualizado' : 'Aluno cadastrado com sucesso.');
+      if (studentId) {
+        push('Aluno atualizado');
+      } else if (form.email) {
+        push('Aluno cadastrado. Código de acesso enviado para o e-mail (15 min).');
+      } else {
+        push('Aluno cadastrado com sucesso. Sem e-mail: o portal não foi criado.');
+      }
       router.push(`/app/alunos/${saved.id}`);
       router.refresh();
     } catch (err) {
@@ -506,7 +501,7 @@ export function AlunoForm({
       </FormSection>
 
       <FormSection title="Endereço">
-        <FormRow>
+        <FormRow cols={1}>
           <CepInput
             value={form.zipcode}
             onChange={(masked) => patch('zipcode', masked)}
@@ -515,6 +510,15 @@ export function AlunoForm({
             state={cepHint?.includes('não') || cepHint?.includes('Falha') ? 'invalid' : cepHint ? 'valid' : 'idle'}
             hint={cepHint}
           />
+        </FormRow>
+        <FormRow cols={1}>
+          <FormInput
+            label="Rua"
+            value={form.street}
+            onChange={(e) => patch('street', e.target.value)}
+          />
+        </FormRow>
+        <FormRow>
           <FormInput
             label="Número"
             value={form.number}
@@ -524,13 +528,6 @@ export function AlunoForm({
             label="Complemento"
             value={form.complement}
             onChange={(e) => patch('complement', e.target.value)}
-          />
-        </FormRow>
-        <FormRow cols={1}>
-          <FormInput
-            label="Rua"
-            value={form.street}
-            onChange={(e) => patch('street', e.target.value)}
           />
         </FormRow>
         <FormRow cols={3}>
@@ -586,6 +583,27 @@ export function AlunoForm({
         <Button type="submit" loading={loading} loadingLabel="Salvando…">
           Salvar aluno
         </Button>
+        {studentId && form.email ? (
+          <Button
+            type="button"
+            variant="secondary"
+            loading={resending}
+            loadingLabel="Enviando…"
+            onClick={async () => {
+              setResending(true);
+              try {
+                await apiIssueAccessCode(accessToken, form.email.trim().toLowerCase());
+                push('Novo código enviado para o e-mail. Expira em 15 minutos.');
+              } catch (err) {
+                push(err instanceof Error ? err.message : 'Falha ao reenviar código', 'error');
+              } finally {
+                setResending(false);
+              }
+            }}
+          >
+            Reenviar código de acesso
+          </Button>
+        ) : null}
       </FormActions>
     </Form>
   );

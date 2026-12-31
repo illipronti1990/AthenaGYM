@@ -1,6 +1,6 @@
 'use client';
 
-import { formatCurrencyBRL } from '@movvo/ui';
+import { formatCurrencyBRL, formatCpfMask } from '@movvo/ui';
 
 export function ContractPreview({
   studentName,
@@ -23,7 +23,8 @@ export function ContractPreview({
     >
       <h3 className="movvo-title mb-3 text-lg text-[var(--gold)]">Contrato de Matrícula</h3>
       <p>
-        Eu, <strong>{studentName}</strong>, CPF <strong>{cpf}</strong>, declaro estar ciente das
+        Eu, <strong>{studentName}</strong>, CPF{' '}
+        <strong>{cpf === '—' ? '—' : formatCpfMask(cpf) || '—'}</strong>, declaro estar ciente das
         condições do plano <strong>{planName}</strong> no valor de{' '}
         <strong>{formatCurrencyBRL(price)}</strong>, na unidade <strong>{unitLabel}</strong>, com
         data de adesão em <strong>{today}</strong>.

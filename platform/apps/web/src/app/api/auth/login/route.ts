@@ -35,7 +35,19 @@ export async function POST(request: Request) {
     const payload = (await res.json().catch(() => ({}))) as {
       accessToken?: string;
       message?: string | string[];
+      statusCode?: number;
     };
+    if (res.status === 403) {
+      const raw = payload.message;
+      const message = Array.isArray(raw) ? raw[0] : raw;
+      return NextResponse.json(
+        {
+          message: message || 'Use o código enviado por e-mail para criar sua senha.',
+          code: 'MUST_SET_PASSWORD',
+        },
+        { status: 403 },
+      );
+    }
     if (!res.ok || !payload.accessToken) {
       return NextResponse.json(
         { message: 'Email ou senha inválidos.' },
@@ -72,9 +84,33 @@ export async function POST(request: Request) {
     },
   });
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password,
+  });
   if (error) {
     return NextResponse.json({ message: 'Email ou senha inválidos.' }, { status: 401 });
+  }
+
+  const { data: sessionData } = await supabase.auth.getUser();
+  const userId = sessionData.user?.id;
+  if (userId) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('must_set_password')
+      .eq('id', userId)
+      .maybeSingle();
+    if (profile?.must_set_password) {
+      await supabase.auth.signOut();
+      return NextResponse.json(
+        {
+          message: 'Use o código enviado por e-mail para criar sua senha.',
+          code: 'MUST_SET_PASSWORD',
+        },
+        { status: 403 },
+      );
+    }
   }
 
   return NextResponse.json({ ok: true });

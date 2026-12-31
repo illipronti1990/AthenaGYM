@@ -737,13 +737,13 @@ export class SalesRepository {
   async getLastCheckinDate(studentId: string): Promise<string | null> {
     const { data } = await this.admin()
       .from('checkins')
-      .select('checked_in_at')
+      .select('created_at')
       .eq('student_id', studentId)
-      .is('deleted_at', null)
-      .order('checked_in_at', { ascending: false })
+      .eq('direction', 'in')
+      .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
-    return data ? String((data as Record<string, unknown>).checked_in_at) : null;
+    return data ? String((data as Record<string, unknown>).created_at) : null;
   }
 
   async getOverdueReceivables(companyIds: string[]): Promise<Map<string, number>> {

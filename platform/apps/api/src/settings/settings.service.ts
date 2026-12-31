@@ -48,14 +48,15 @@ export class SettingsService {
   private async loadSettings(companyId: string): Promise<GymSettingsResponse> {
     const admin = this.supabase.getAdmin();
 
-    let { data, error } = await admin
+    const loaded = await admin
       .from('gym_settings')
       .select('*')
       .eq('company_id', companyId)
       .is('deleted_at', null)
       .maybeSingle();
 
-    if (error) throw new BadRequestException(error.message);
+    if (loaded.error) throw new BadRequestException(loaded.error.message);
+    let data = loaded.data;
 
     if (!data) {
       const { data: company } = await admin

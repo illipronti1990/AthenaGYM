@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import type { Employee, Role } from '@movvo/shared';
+import type { AdminDashboardKpis, Employee, Role } from '@movvo/shared';
 import { Button, Card } from '@movvo/ui';
 import { apiListPermissions, apiListRoles, apiListUsers } from '@/services/api';
 import {
@@ -43,6 +43,7 @@ import {
 import { PageState } from '@/components/ux/PageState';
 import { useConfirm } from '@/components/ux/ConfirmProvider';
 import { useToast } from '@/components/ui/Toast';
+import { RecentRegistrationsWidget } from '@/modules/dashboard/components/RecentRegistrationsWidget';
 
 function Field({
   label,
@@ -64,7 +65,7 @@ const inputCls =
 
 export function AdminDashboardPanel({ accessToken }: { accessToken: string }) {
   const { push } = useToast();
-  const [kpi, setKpi] = useState<Record<string, number> | null>(null);
+  const [kpi, setKpi] = useState<AdminDashboardKpis | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -72,7 +73,18 @@ export function AdminDashboardPanel({ accessToken }: { accessToken: string }) {
         setKpi(await apiAdminDashboard(accessToken));
       } catch (err) {
         push(err instanceof Error ? err.message : 'Falha no dashboard', 'error');
-        setKpi({});
+        setKpi({
+          employeesActive: 0,
+          employeesVacationSoon: 0,
+          birthdaysThisMonth: 0,
+          recentHires: 0,
+          assetsInMaintenance: 0,
+          openMaintenanceOrders: 0,
+          documentsExpiringSoon: 0,
+          maintenanceCostMonth: 0,
+          incidentsThisMonth: 0,
+          recentRegistrations: { students: [], trainers: [], reception: [] },
+        });
       }
     })();
   }, [accessToken, push]);
@@ -91,17 +103,24 @@ export function AdminDashboardPanel({ accessToken }: { accessToken: string }) {
   ] as const;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="admin-dashboard">
-      {cards.map(([label, value]) => (
-        <Card key={label}>
-          <p className="text-xs text-[var(--muted)]">{label}</p>
-          <p className="movvo-title mt-1 text-2xl">
-            {label.includes('Custo')
-              ? Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-              : value ?? 0}
-          </p>
-        </Card>
-      ))}
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="admin-dashboard">
+        {cards.map(([label, value]) => (
+          <Card key={label}>
+            <p className="text-xs text-[var(--muted)]">{label}</p>
+            <p className="movvo-title mt-1 text-2xl">
+              {label.includes('Custo')
+                ? Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+                : value ?? 0}
+            </p>
+          </Card>
+        ))}
+      </div>
+      <RecentRegistrationsWidget
+        data={
+          kpi.recentRegistrations || { students: [], trainers: [], reception: [] }
+        }
+      />
     </div>
   );
 }

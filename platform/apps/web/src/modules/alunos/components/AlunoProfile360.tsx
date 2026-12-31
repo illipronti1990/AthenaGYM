@@ -1,8 +1,7 @@
 'use client';
 
 import type { Student360Summary } from '@movvo/shared';
-import { formatCurrencyBRL } from '@movvo/ui';
-import { Card } from '@movvo/ui';
+import { Card, formatCurrencyBRL } from '@movvo/ui';
 
 function Metric({
   label,
@@ -24,11 +23,13 @@ export function AlunoProfile360({
   trainerName,
   monthlyFee,
   summary,
+  hideFinance = false,
 }: {
   planName: string | null;
   trainerName: string | null;
   monthlyFee: number | null;
   summary: Student360Summary | null;
+  hideFinance?: boolean;
 }) {
   const fee = summary?.monthlyFee ?? monthlyFee;
   const formatDate = (v: string | null | undefined) =>
@@ -39,11 +40,15 @@ export function AlunoProfile360({
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric label="Plano" value={planName || '—'} />
         <Metric label="Professor" value={trainerName || '—'} />
-        <Metric
-          label="Mensalidade"
-          value={fee != null ? formatCurrencyBRL(fee) : '—'}
-        />
-        <Metric label="Próximo vencimento" value={formatDate(summary?.nextDueDate)} />
+        {hideFinance ? null : (
+          <Metric
+            label="Mensalidade"
+            value={fee != null ? formatCurrencyBRL(fee) : '—'}
+          />
+        )}
+        {hideFinance ? null : (
+          <Metric label="Próximo vencimento" value={formatDate(summary?.nextDueDate)} />
+        )}
         <Metric
           label="Peso"
           value={summary?.weight != null ? `${summary.weight} kg` : '—'}
@@ -55,10 +60,12 @@ export function AlunoProfile360({
         <Metric label="IMC" value={summary?.bmi != null ? String(summary.bmi) : '—'} />
         <Metric label="Último treino" value={formatDate(summary?.lastWorkoutAt)} />
         <Metric label="Último check-in" value={formatDate(summary?.lastCheckinAt)} />
-        <Metric
-          label="Financeiro em aberto"
-          value={summary ? String(summary.openReceivables) : '—'}
-        />
+        {hideFinance ? null : (
+          <Metric
+            label="Financeiro em aberto"
+            value={summary ? String(summary.openReceivables) : '—'}
+          />
+        )}
       </div>
     </Card>
   );

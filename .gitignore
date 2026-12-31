@@ -54,3 +54,6 @@ Desktop.ini
 agent-transcripts/
 .vercel
 .env*
+
+# Lista local de usuários e senhas
+/USU*RIOS*.txt

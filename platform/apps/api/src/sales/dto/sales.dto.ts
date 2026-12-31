@@ -9,6 +9,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { IsUuidString } from '../../common/validators/is-uuid-string';
 
 export class CreateLeadDto {
@@ -374,7 +375,7 @@ export class CreateEnrollmentDto {
 export class CompleteEnrollmentDto {
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   studentId?: string;
 
   @ApiPropertyOptional()
@@ -394,16 +395,22 @@ export class CompleteEnrollmentDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsEmail()
+  email?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsUuidString()
   unitId?: string;
 
   @ApiProperty()
-  @IsUUID()
+  @IsUuidString()
   planId!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   trainerId?: string;
 
   @ApiPropertyOptional()
@@ -445,7 +452,7 @@ export class CompleteEnrollmentDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUUID()
+  @IsUuidString()
   companyId?: string;
 }
 

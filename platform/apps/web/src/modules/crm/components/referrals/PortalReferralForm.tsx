@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { Button, Card } from '@movvo/ui';
+import { Button, Card, formatPhoneMask } from '@movvo/ui';
 import { crmApi } from '../../services/crmApi';
 import { useToast } from '@/components/ui/Toast';
 
@@ -57,9 +57,12 @@ export function PortalReferralForm({ accessToken }: { accessToken: string }) {
           data-testid="referral-name"
         />
         <input
-          placeholder="Telefone / WhatsApp"
-          value={referredPhone}
-          onChange={(e) => setReferredPhone(e.target.value)}
+          placeholder="(11) 91234-4567"
+          inputMode="tel"
+          autoComplete="tel"
+          maxLength={15}
+          value={formatPhoneMask(referredPhone)}
+          onChange={(e) => setReferredPhone(formatPhoneMask(e.target.value))}
           className="movvo-input"
         />
         <textarea

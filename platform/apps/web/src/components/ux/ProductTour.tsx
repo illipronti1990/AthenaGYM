@@ -7,43 +7,60 @@ import { useAuthNav } from '@/components/auth/AuthNavProvider';
 import {
   resolveTourAudience,
   tourAudienceLabel,
+  tourProfileKey,
   tourStepsForAudience,
 } from '@/components/ux/tourSteps';
 
 export function ProductTour() {
   const { prefs, setPrefs } = useUiPreferences();
-  const { loading: authLoading, auth } = useAuthNav();
+  const { loading: authLoading, auth, me } = useAuthNav();
   const [step, setStep] = useState(0);
   const [open, setOpen] = useState(false);
+  const [dontShowAgain, setDontShowAgain] = useState(true);
 
   const audience = useMemo(() => resolveTourAudience(auth.roles), [auth.roles]);
   const steps = useMemo(() => tourStepsForAudience(audience), [audience]);
+  const profileKey = useMemo(
+    () => tourProfileKey(me?.auth?.userId || me?.profile?.id, audience),
+    [me?.auth?.userId, me?.profile?.id, audience],
+  );
+  const dismissed = Boolean(prefs.tourDismissedByProfile[profileKey]);
 
   useEffect(() => {
     if (authLoading) return;
-    if (!prefs.tourCompletedV3) {
+    if (!dismissed) {
       setStep(0);
+      setDontShowAgain(true);
       setOpen(true);
+    } else {
+      setOpen(false);
     }
-  }, [authLoading, prefs.tourCompletedV3, audience]);
+  }, [authLoading, dismissed, profileKey]);
 
   useEffect(() => {
     const onRestart = () => {
-      setPrefs({ tourCompletedV3: false });
+      setPrefs({
+        tourDismissedByProfile: { ...prefs.tourDismissedByProfile, [profileKey]: false },
+      });
       setStep(0);
+      setDontShowAgain(true);
       setOpen(true);
     };
     window.addEventListener('movvo:restart-tour', onRestart);
     return () => window.removeEventListener('movvo:restart-tour', onRestart);
-  }, [setPrefs]);
+  }, [profileKey, prefs.tourDismissedByProfile, setPrefs]);
 
   if (authLoading || !open || !steps.length) return null;
 
   const current = steps[Math.min(step, steps.length - 1)];
   const isLast = step >= steps.length - 1;
 
-  function finish() {
-    setPrefs({ tourCompletedV3: true });
+  function closeTour(persist: boolean) {
+    if (persist) {
+      setPrefs({
+        tourDismissedByProfile: { ...prefs.tourDismissedByProfile, [profileKey]: true },
+      });
+    }
     setOpen(false);
   }
 
@@ -78,11 +95,20 @@ export function ProductTour() {
           </div>
           <h2 className="movvo-title text-xl">{current.title}</h2>
           <p className="text-sm text-[var(--muted)] mt-2">{current.body}</p>
+          <label className="mt-4 flex items-center gap-2 text-sm text-[var(--muted)]">
+            <input
+              type="checkbox"
+              checked={dontShowAgain}
+              onChange={(e) => setDontShowAgain(e.target.checked)}
+              data-testid="tour-dont-show-again"
+            />
+            Não mostrar novamente neste perfil
+          </label>
           <div className="mt-4 flex flex-wrap gap-2 justify-between">
             <button
               type="button"
               className="movvo-btn movvo-btn-secondary text-sm"
-              onClick={finish}
+              onClick={() => closeTour(dontShowAgain)}
               data-testid="tour-skip"
             >
               Pular tour
@@ -100,7 +126,7 @@ export function ProductTour() {
               <Link
                 href={current.href}
                 className="movvo-btn movvo-btn-secondary text-sm"
-                onClick={() => (isLast ? finish() : setStep((s) => s + 1))}
+                onClick={() => (isLast ? closeTour(true) : setStep((s) => s + 1))}
               >
                 Abrir tela
               </Link>
@@ -108,7 +134,7 @@ export function ProductTour() {
                 <button
                   type="button"
                   className="movvo-btn movvo-btn-primary text-sm"
-                  onClick={finish}
+                  onClick={() => closeTour(true)}
                   data-testid="tour-finish"
                 >
                   Concluir

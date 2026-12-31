@@ -205,3 +205,7 @@ export function tourAudienceLabel(audience: TourAudience): string {
       return 'Gestão';
   }
 }
+
+export function tourProfileKey(userId: string | undefined | null, audience: TourAudience): string {
+  return `${userId || 'anon'}:${audience}`;
+}

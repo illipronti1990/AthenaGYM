@@ -23,7 +23,18 @@ cd platform
 pnpm install
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
-docker compose up -d redis
+cp apps/worker/.env.example apps/worker/.env   # só se for rodar o worker
+docker compose up -d redis                     # opcional: sem Redis, cache e filas ficam desligados
+```
+
+Preencha `SUPABASE_URL` e as chaves nos `.env` com um projeto Supabase **ativo** e com todas as
+migrations de `supabase/migrations` aplicadas. Use um projeto separado do de produção: o ambiente
+local grava no banco configurado.
+
+```bash
+pnpm dev          # API :3001 + web :3000 (compila packages/* antes)
+pnpm dev:worker   # opcional, exige Redis
+curl http://localhost:3001/api/v1/health
 ```
 
 ## Deploy (internet)

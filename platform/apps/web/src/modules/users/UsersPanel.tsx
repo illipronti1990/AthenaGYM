@@ -2,8 +2,8 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import type { Role, UserListItem } from '@movvo/shared';
-import { Button } from '@movvo/ui';
-import { apiInviteUser, apiListRoles, apiListUsers } from '@/services/api';
+import { Button, formatPhoneMask } from '@movvo/ui';
+import { apiInviteUser, apiIssueAccessCode, apiListRoles, apiListUsers } from '@/services/api';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 
@@ -15,8 +15,9 @@ export function UsersPanel({ accessToken }: { accessToken: string }) {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [roleId, setRoleId] = useState('');
-  const [inviteToken, setInviteToken] = useState<string | null>(null);
+  const [inviteSent, setInviteSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resendingEmail, setResendingEmail] = useState<string | null>(null);
 
   async function load() {
     setUsers(null);
@@ -42,7 +43,7 @@ export function UsersPanel({ accessToken }: { accessToken: string }) {
   async function onInvite(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setInviteToken(null);
+    setInviteSent(false);
     try {
       const res = await apiInviteUser(accessToken, {
         email,
@@ -50,11 +51,11 @@ export function UsersPanel({ accessToken }: { accessToken: string }) {
         phone,
         roleId,
       });
-      setInviteToken(res.token);
+      setInviteSent(Boolean(res.accessCodeSent) || !res.temporaryPassword);
       push(
         res.temporaryPassword
-          ? `Usuário criado. Senha DEV: ${res.temporaryPassword}`
-          : 'Usuário criado e liberado no sistema',
+          ? `Usuário criado. Senha DEV: ${res.temporaryPassword}${res.debugCode ? ` · código ${res.debugCode}` : ''}`
+          : 'Código de acesso enviado para o e-mail. Expira em 15 minutos.',
       );
       setEmail('');
       setFullName('');
@@ -64,6 +65,18 @@ export function UsersPanel({ accessToken }: { accessToken: string }) {
       push(err instanceof Error ? err.message : 'Falha no convite', 'error');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function onResend(targetEmail: string) {
+    setResendingEmail(targetEmail);
+    try {
+      await apiIssueAccessCode(accessToken, targetEmail);
+      push('Novo código enviado para o e-mail. Expira em 15 minutos.');
+    } catch (err) {
+      push(err instanceof Error ? err.message : 'Falha ao reenviar código', 'error');
+    } finally {
+      setResendingEmail(null);
     }
   }
 
@@ -84,6 +97,7 @@ export function UsersPanel({ accessToken }: { accessToken: string }) {
                   <th>Unidade</th>
                   <th>Status</th>
                   <th>Último acesso</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -96,6 +110,19 @@ export function UsersPanel({ accessToken }: { accessToken: string }) {
                     <td>{u.status}</td>
                     <td>
                       {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('pt-BR') : '—'}
+                    </td>
+                    <td>
+                      {u.email ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={resendingEmail === u.email}
+                          onClick={() => void onResend(u.email as string)}
+                        >
+                          {resendingEmail === u.email ? 'Enviando…' : 'Reenviar código'}
+                        </Button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -123,9 +150,12 @@ export function UsersPanel({ accessToken }: { accessToken: string }) {
             className="movvo-input"
           />
           <input
-            placeholder="Telefone"
+            placeholder="(11) 91234-4567"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={15}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => setPhone(formatPhoneMask(e.target.value))}
             className="movvo-input"
           />
           <select
@@ -144,10 +174,10 @@ export function UsersPanel({ accessToken }: { accessToken: string }) {
             {loading ? 'Salvando…' : 'Criar usuário'}
           </Button>
         </form>
-        {inviteToken ? (
-          <p className="mt-3 break-all rounded-[10px] border border-[var(--gold)] bg-[rgba(212,175,55,0.1)] p-3 text-sm text-[var(--gold)]">
-            Usuário liberado no sistema (DEV: senha teste123). Link legado: /accept-invite?token=
-            {inviteToken}
+        {inviteSent ? (
+          <p className="mt-3 rounded-[10px] border border-[var(--gold)] bg-[rgba(212,175,55,0.1)] p-3 text-sm text-[var(--gold)]">
+            Código enviado por e-mail. A pessoa acessa /ativar-conta, informa o código e cria a
+            própria senha (válido por 15 minutos).
           </p>
         ) : null}
       </section>

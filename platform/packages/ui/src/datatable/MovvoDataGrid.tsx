@@ -11,7 +11,6 @@ import {
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { EmptyState } from '../EmptyState';
 import { SkeletonTable } from '../loading/skeletons';
-import { Button } from '../Button';
 import { DataGridToolbar } from './DataGridToolbar';
 import { DataGridFilters } from './DataGridFilters';
 import { ColumnSelector } from './ColumnSelector';

@@ -3,8 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { StudentListItem } from '@movvo/shared';
-import { formatCpf, STUDENT_STATUS_LABELS, type StudentStatus } from '@movvo/shared';
+import {
+  formatCpf,
+  STUDENT_STATUS_LABELS,
+  type StudentListItem,
+  type StudentStatus,
+} from '@movvo/shared';
 import {
   MovvoDataGrid,
   formatCurrencyBRL,
@@ -16,6 +20,8 @@ import {
 import { useToast } from '@/components/ui/Toast';
 import { ExportButtons } from '@/modules/polish/components/ExportButtons';
 import { useDataGridPrefs } from '@/modules/datagrid/hooks/useDataGridPrefs';
+import { useAuthNav } from '@/components/auth/AuthNavProvider';
+import { isProfessorOnly } from '@/config/navAccess';
 import { deleteAluno, listAlunos } from '../services/alunosApi';
 import { AlunoAvatar } from './AlunoAvatar';
 import { AlunoStatusBadge } from './AlunoStatus';
@@ -54,6 +60,8 @@ export function AlunosListPanel({
 }) {
   const { push } = useToast();
   const router = useRouter();
+  const { auth } = useAuthNav();
+  const professorOnly = isProfessorOnly(auth.roles);
   const prefs = useDataGridPrefs(accessToken, TABLE_ID);
 
   const [search, setSearch] = useState('');
@@ -193,6 +201,25 @@ export function AlunosListPanel({
         cell: (row) => row.trainerName || '—',
       },
       {
+        id: 'treino',
+        header: 'Treino',
+        width: 150,
+        minWidth: 130,
+        cell: (row) => (
+          <button
+            type="button"
+            className="movvo-btn movvo-btn-secondary movvo-btn-sm"
+            data-testid={`cadastrar-treino-${row.id}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              router.push(`/app/alunos/${row.id}?tab=workouts`);
+            }}
+          >
+            Cadastrar treino
+          </button>
+        ),
+      },
+      {
         id: 'status',
         header: 'Status',
         sortable: true,
@@ -240,7 +267,7 @@ export function AlunosListPanel({
         cell: (row) => formatDateShort(row.createdAt),
       },
     ],
-    [],
+    [router],
   );
 
   const unitName = (id: string) => units.find((u) => u.id === id)?.name || id;
@@ -308,7 +335,11 @@ export function AlunosListPanel({
             .then(() => push('Filtro removido.'))
             .catch((e) => push(e instanceof Error ? e.message : 'Falha', 'error'));
         }}
-        onRowOpen={(row) => router.push(`/app/alunos/${row.id}`)}
+        onRowOpen={(row) =>
+          router.push(
+            professorOnly ? `/app/alunos/${row.id}?tab=workouts` : `/app/alunos/${row.id}`,
+          )
+        }
         exportSlot={<ExportButtons accessToken={accessToken} resource="alunos" />}
         primaryAction={
           <Link
@@ -381,6 +412,11 @@ export function AlunosListPanel({
             id: 'view',
             label: 'Perfil 360°',
             onClick: (row) => router.push(`/app/alunos/${row.id}`),
+          },
+          {
+            id: 'workout',
+            label: 'Cadastrar treino',
+            onClick: (row) => router.push(`/app/alunos/${row.id}?tab=workouts`),
           },
           {
             id: 'whatsapp',

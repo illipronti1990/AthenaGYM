@@ -85,8 +85,21 @@ export function LoginForm() {
       });
       const body = (await res.json().catch(() => ({}))) as {
         message?: string;
+        code?: string;
       };
       if (!res.ok) {
+        const mustSet = body.code === 'MUST_SET_PASSWORD';
+        if (mustSet) {
+          const msg = body.message || 'Use o código enviado por e-mail para criar sua senha.';
+          setError(msg);
+          push(msg, 'error');
+          void reportLoginEvent({
+            email,
+            success: false,
+            reason: 'must_set_password',
+          });
+          return;
+        }
         const result = attempts.registerFailure();
         const lockMins = Math.ceil(LOCKOUT_MS / 60_000);
         const msg = result.locked
@@ -228,6 +241,9 @@ export function LoginForm() {
 
       <Link href="/forgot-password" className="movvo-login-forgot">
         Esqueci minha senha
+      </Link>
+      <Link href="/ativar-conta" className="movvo-login-forgot">
+        Recebi um código de acesso
       </Link>
     </form>
   );

@@ -16,6 +16,7 @@ const DRAIN_MS = Number(process.env.OUTBOX_DRAIN_MS || 5000);
 const WORKER_PORT = Number(
   process.env.PORT || process.env.WORKER_PORT || 3011,
 );
+const WORKER_API_SECRET = (process.env.WORKER_API_SECRET || '').trim();
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const EMAIL_FROM = process.env.MARKETING_EMAIL_FROM || 'Movvo <noreply@movvoerp.com.br>';
 
@@ -56,7 +57,6 @@ const metrics = {
 };
 
 function log(msg: string, extra?: unknown) {
-  // eslint-disable-next-line no-console
   console.log(
     JSON.stringify({
       level: 'info',
@@ -234,6 +234,29 @@ async function processAi(jobData: Record<string, unknown>) {
   }
 }
 
+/** Throws on failure so BullMQ retries; the API never bills the same due date twice. */
+async function renewDueSubscriptions() {
+  if (!WORKER_API_SECRET) {
+    log('renew skipped — WORKER_API_SECRET not set');
+    return;
+  }
+  try {
+    const res = await fetch(`${API_URL}/finance/internal/renew-due`, {
+      method: 'POST',
+      headers: { 'X-Worker-Secret': WORKER_API_SECRET },
+      signal: AbortSignal.timeout(90_000),
+    });
+    if (!res.ok) throw new Error(`renew-due HTTP ${res.status}`);
+    const result = (await res.json()) as { renewed: number; skipped: number; failed: number };
+    log('subscriptions renewed', result);
+    if (result.failed > 0) throw new Error(`${result.failed} renewals failed`);
+  } catch (e) {
+    metrics.jobsFailed += 1;
+    log('renew failed', e instanceof Error ? e.message : String(e));
+    throw e;
+  }
+}
+
 function startWorkers() {
   const workers: Worker[] = [];
 
@@ -350,13 +373,7 @@ function startWorkers() {
       'charges',
       async (job) => {
         log('charges job', job.name);
-        if (job.name === 'renew') {
-          try {
-            await fetch(`${API_URL}/finance/subscriptions/renew-due`, { method: 'POST' });
-          } catch (e) {
-            log('renew call failed', e);
-          }
-        }
+        if (job.name === 'renew') await renewDueSubscriptions();
         metrics.jobsCompleted += 1;
       },
       { connection },
@@ -521,7 +538,7 @@ async function main() {
   if (process.env.OTEL_EXPORTER_OTLP_ENDPOINT) {
     log(`otel endpoint ${process.env.OTEL_EXPORTER_OTLP_ENDPOINT}`);
   }
-  log(`connecting redis ${REDIS_URL}`);
+  log(`connecting redis ${REDIS_URL.replace(/\/\/[^@/]*@/, '//***@')}`);
   const workers = startWorkers();
   const health = startHealthServer();
 
@@ -535,6 +552,8 @@ async function main() {
     {},
     {
       repeat: { pattern: '0 6 * * *' },
+      attempts: 5,
+      backoff: { type: 'exponential', delay: 60_000 },
       removeOnComplete: true,
     },
   );

@@ -1,7 +1,7 @@
 import type { AuthContext } from '@movvo/shared';
 import { AuthUser } from '../auth/auth.types';
 import { ContractSignedEvent } from '../sales/events/sales.events';
-import { SUBSCRIPTION_CREATED, SUBSCRIPTION_RENEWED } from './events/finance.events';
+import { SUBSCRIPTION_CREATED } from './events/finance.events';
 import { createPayable } from './finance-payables';
 import { createReceivable, receiveManual } from './finance-receivables';
 import { DEV_UNIT, primaryCompany, type FinanceRuntime } from './finance.runtime';
@@ -119,49 +119,6 @@ export async function createReceivableForEnrollmentRenewal(
     });
   }
   return rec;
-}
-
-export async function renewDueSubscriptions(
-  rt: FinanceRuntime,
-  asOf = new Date().toISOString().slice(0, 10),
-) {
-  const due = await rt.repo.dueSubscriptions(asOf);
-  const created = [];
-  for (const sub of due) {
-    const plan = await rt.repo.getPlan(sub.planId);
-    const rec = await rt.repo.insertReceivable({
-      company_id: sub.companyId,
-      unit_id: sub.unitId,
-      student_id: sub.studentId,
-      enrollment_id: sub.enrollmentId,
-      plan_id: sub.planId,
-      contract_id: sub.contractId,
-      subscription_id: sub.id,
-      description: `Renovação ${plan ? String(plan.name) : 'assinatura'}`,
-      amount: sub.amount,
-      due_date: asOf,
-      status: 'open',
-    });
-    const next = new Date(asOf);
-    if (sub.recurrence === 'yearly') next.setFullYear(next.getFullYear() + 1);
-    else if (sub.recurrence === 'weekly') next.setDate(next.getDate() + 7);
-    else if (sub.recurrence === 'quarterly') next.setMonth(next.getMonth() + 3);
-    else next.setMonth(next.getMonth() + 1);
-    await rt.repo.updateSubscription(sub.id, {
-      next_due_date: next.toISOString().slice(0, 10),
-    });
-    await rt.repo.insertOutbox({
-      company_id: sub.companyId,
-      aggregate_type: 'subscription',
-      aggregate_id: sub.id,
-      event_type: SUBSCRIPTION_RENEWED,
-      payload: { subscriptionId: sub.id, receivableId: rec.id },
-      status: 'pending',
-    });
-    rt.events.emit(SUBSCRIPTION_RENEWED, { subscriptionId: sub.id, receivableId: rec.id });
-    created.push(rec);
-  }
-  return created;
 }
 
 export async function resolveLojaCostCenterId(

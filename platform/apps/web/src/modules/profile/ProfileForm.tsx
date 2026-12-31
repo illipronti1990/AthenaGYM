@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import type { Profile } from '@movvo/shared';
-import { Button } from '@movvo/ui';
+import { Button, formatPhoneMask } from '@movvo/ui';
 import { apiChangePassword, apiUpdateProfile } from '@/services/api';
 import { useToast } from '@/components/ui/Toast';
 import { useTheme } from '@/components/ThemeProvider';
@@ -19,7 +19,7 @@ export function ProfileForm({
   const { setTheme } = useTheme();
   const { prefs, setPrefs } = useUiPreferences();
   const [fullName, setFullName] = useState(profile.fullName || '');
-  const [phone, setPhone] = useState(profile.phone || '');
+  const [phone, setPhone] = useState(formatPhoneMask(profile.phone || ''));
   const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl || '');
   const [locale, setLocale] = useState(profile.locale || 'pt-BR');
   const [timezone, setTimezone] = useState(profile.timezone || 'America/Sao_Paulo');
@@ -87,7 +87,7 @@ export function ProfileForm({
   return (
     <form onSubmit={onSave} className="mx-auto max-w-lg space-y-3">
       <Field label="Nome" value={fullName} onChange={setFullName} />
-      <Field label="Telefone" value={phone} onChange={setPhone} />
+      <Field label="Telefone" value={phone} onChange={setPhone} mask="phone" />
       <label className="block text-sm">
         <span className="mb-1 block text-[var(--muted)]">Foto</span>
         <input
@@ -189,20 +189,27 @@ function Field({
   value,
   onChange,
   type = 'text',
+  mask,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   type?: string;
+  mask?: 'phone';
 }) {
+  const isPhone = mask === 'phone';
   return (
     <label className="block text-sm">
       <span className="mb-1 block text-[var(--muted)]">{label}</span>
       <input
         type={type}
         className="movvo-input"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
+        value={isPhone ? formatPhoneMask(value) : value}
+        inputMode={isPhone ? 'tel' : undefined}
+        autoComplete={isPhone ? 'tel' : undefined}
+        maxLength={isPhone ? 15 : undefined}
+        placeholder={isPhone ? '(11) 91234-4567' : undefined}
+        onChange={(e) => onChange(isPhone ? formatPhoneMask(e.target.value) : e.target.value)}
       />
     </label>
   );

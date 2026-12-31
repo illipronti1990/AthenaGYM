@@ -57,13 +57,23 @@ export class WorkoutsEventListeners {
   }
 
   private async resolveStudentUserId(studentId: string) {
-    const { data } = await this.supabase
-      .getAdmin()
+    // Students have no user id: the portal account is linked by email.
+    const admin = this.supabase.getAdmin();
+    const { data: student } = await admin
       .from('students')
-      .select('user_id')
+      .select('email')
       .eq('id', studentId)
       .maybeSingle();
-    return data?.user_id ? String(data.user_id) : null;
+    const email = String(student?.email || '').trim().toLowerCase();
+    if (!email) return null;
+    const { data: profile } = await admin
+      .from('profiles')
+      .select('id')
+      .eq('email', email)
+      .is('deleted_at', null)
+      .limit(1)
+      .maybeSingle();
+    return profile ? String(profile.id) : null;
   }
 
   @OnEvent(ASSESSMENT_CREATED)

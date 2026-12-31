@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthNav } from '@/components/auth/AuthNavProvider';
-import { isProfessorBlockedPath, isProfessorOnly } from '@/config/navAccess';
+import { isProfessorBlockedPath, isProfessorOnly, PROFESSOR_HOME } from '@/config/navAccess';
 
 /** Blocks BI dashboards for professor — Exportações only. */
 export function ProfessorRouteGuard() {
@@ -14,6 +14,10 @@ export function ProfessorRouteGuard() {
 
   useEffect(() => {
     if (loading || !professorOnly) return;
+    if (pathname === '/app' || pathname === '/app/') {
+      router.replace(PROFESSOR_HOME);
+      return;
+    }
     if (isProfessorBlockedPath(pathname)) {
       router.replace('/app/bi/relatorios');
     }

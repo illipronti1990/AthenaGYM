@@ -34,6 +34,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  // eslint-disable-next-line no-console
   console.log(`MOVVO AI service stub on :${PORT}`);
 });

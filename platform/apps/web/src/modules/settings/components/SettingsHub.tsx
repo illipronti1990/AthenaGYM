@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import type { AuditLogItem, GymSettings } from '@movvo/shared';
-import { Button, ProgressIndicator, SkeletonForm } from '@movvo/ui';
+import { Button, ProgressIndicator, SkeletonForm, formatPhoneMask } from '@movvo/ui';
 import { settingsApi } from '../services/settingsApi';
 import { useToast } from '@/components/ui/Toast';
 import { CepFields } from '@/components/CepFields';
@@ -217,8 +217,18 @@ export function SettingsHub({ accessToken }: { accessToken: string }) {
         <form onSubmit={onSaveAcademia} className="grid gap-3 sm:grid-cols-2">
           <Field label="Nome" value={settings.name} onChange={(v) => updateField('name', v)} />
           <Field label="CNPJ" value={settings.cnpj || ''} onChange={(v) => updateField('cnpj', v)} />
-          <Field label="Telefone" value={settings.phone || ''} onChange={(v) => updateField('phone', v)} />
-          <Field label="WhatsApp" value={settings.whatsapp || ''} onChange={(v) => updateField('whatsapp', v)} />
+          <Field
+            label="Telefone"
+            value={settings.phone || ''}
+            onChange={(v) => updateField('phone', v)}
+            mask="phone"
+          />
+          <Field
+            label="WhatsApp"
+            value={settings.whatsapp || ''}
+            onChange={(v) => updateField('whatsapp', v)}
+            mask="phone"
+          />
           <Field label="E-mail" value={settings.email || ''} onChange={(v) => updateField('email', v)} />
           <Field label="Instagram" value={settings.instagram || ''} onChange={(v) => updateField('instagram', v)} />
           <div className="sm:col-span-2">
@@ -526,20 +536,27 @@ function Field({
   value,
   onChange,
   type = 'text',
+  mask,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   type?: string;
+  mask?: 'phone';
 }) {
+  const isPhone = mask === 'phone';
   return (
     <label className="block text-sm">
       <span className="movvo-label">{label}</span>
       <input
         type={type}
         className="movvo-input"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
+        value={isPhone ? formatPhoneMask(value) : value}
+        inputMode={isPhone ? 'tel' : undefined}
+        autoComplete={isPhone ? 'tel' : undefined}
+        maxLength={isPhone ? 15 : undefined}
+        placeholder={isPhone ? '(11) 91234-4567' : undefined}
+        onChange={(e) => onChange(isPhone ? formatPhoneMask(e.target.value) : e.target.value)}
         step={type === 'number' ? 'any' : undefined}
       />
     </label>

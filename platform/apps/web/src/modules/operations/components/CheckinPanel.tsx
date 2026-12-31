@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { Button } from '@movvo/ui';
+import { Button, formatCpfMask } from '@movvo/ui';
 import { operationsApi } from '../services/operationsApi';
 import { StudentSelect } from './StudentSelect';
 import { ExportButtons } from '@/modules/polish/components/ExportButtons';
@@ -200,9 +200,12 @@ export function CheckinPanel({ accessToken }: { accessToken: string }) {
           CPF
           <div className="mt-1 flex gap-2">
             <input
-              value={cpf}
-              onChange={(e) => setCpf(e.target.value)}
-              placeholder="Somente números"
+              value={formatCpfMask(cpf)}
+              onChange={(e) => setCpf(formatCpfMask(e.target.value))}
+              placeholder="000.000.000-00"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={14}
               className="movvo-input block w-full"
               data-testid="checkin-cpf"
             />

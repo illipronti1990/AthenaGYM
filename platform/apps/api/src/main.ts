@@ -36,10 +36,8 @@ async function bootstrap() {
   setupMovvoSwagger(app, { localPort: port });
 
   await app.listen(port, host);
-  // eslint-disable-next-line no-console
   console.log(`Movvo API listening on http://${host}:${port}/api/v1`);
   if (isSwaggerEnabled()) {
-    // eslint-disable-next-line no-console
     console.log(`Swagger UI: http://localhost:${port}/api/v1/docs`);
   }
 }

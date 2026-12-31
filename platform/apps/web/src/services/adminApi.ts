@@ -1,4 +1,5 @@
 import type {
+  AdminDashboardKpis,
   Department,
   Employee,
   HrJobTitle,
@@ -32,7 +33,7 @@ async function adminFetch<T>(
 }
 
 export async function apiAdminDashboard(token: string) {
-  return adminFetch<Record<string, number>>('/admin/dashboard', token);
+  return adminFetch<AdminDashboardKpis>('/admin/dashboard', token);
 }
 
 export async function apiAdminCalendar(token: string, from?: string, to?: string) {

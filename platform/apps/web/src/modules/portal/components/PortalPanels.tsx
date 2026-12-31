@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import type { ProgressSummary, Workout } from '@movvo/shared';
+import type { ProgressSummary, Workout, WorkoutExercise } from '@movvo/shared';
 import { MinhaEvolucao } from '@/modules/treinos/evolucao/MinhaEvolucao';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
@@ -98,26 +98,73 @@ export function PortalTreinos({ accessToken }: { accessToken: string }) {
   if (error) return <p className="text-sm text-red-600">{error}</p>;
   if (!data) return <p className="text-sm text-[var(--muted)]">Carregando…</p>;
 
+  const workouts = data.workouts.filter(
+    (w) => w.status === 'published' || w.status === 'completed' || Boolean(w.publishedAt),
+  );
+
   return (
     <div className="space-y-4" data-testid="portal-treinos">
-      <ul className="divide-y divide-[var(--border)] text-sm">
-        {data.workouts.length ? (
-          data.workouts.map((w) => (
-            <li key={w.id} className="flex justify-between py-3">
-              <span>
-                <strong>{w.name}</strong> · {w.status}
-                {w.splitType ? ` · ${w.splitType}` : ''}
+      {workouts.length === 0 ? (
+        <p className="text-sm text-[var(--muted)]">Nenhum treino publicado ainda.</p>
+      ) : (
+        workouts.map((w) => <PortalWorkoutCard key={w.id} workout={w} />)
+      )}
+    </div>
+  );
+}
+
+function portalWorkoutStatus(w: Workout) {
+  if (w.status === 'completed') return 'Concluído';
+  if (w.status === 'published' || w.publishedAt) return 'Publicado';
+  if (w.status === 'archived') return 'Arquivado';
+  return 'Rascunho';
+}
+
+function exerciseLabel(ex: WorkoutExercise) {
+  return ex.exerciseName || ex.exercise?.name || 'Exercício';
+}
+
+function PortalWorkoutCard({ workout }: { workout: Workout }) {
+  const rows = [...(workout.exercises || [])].sort((a, b) => a.sortOrder - b.sortOrder);
+
+  return (
+    <article
+      className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-4"
+      data-testid={`portal-workout-${workout.id}`}
+    >
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-base font-semibold text-[var(--text)]">{workout.name}</h3>
+        <span className="text-xs text-[var(--muted)]">{portalWorkoutStatus(workout)}</span>
+      </div>
+      {workout.objective ? (
+        <p className="mb-3 text-xs text-[var(--muted)]">{workout.objective}</p>
+      ) : null}
+      {rows.length === 0 ? (
+        <p className="text-sm text-[var(--muted)]">Nenhum exercício nesta ficha.</p>
+      ) : (
+        <ol className="space-y-2">
+          {rows.map((ex, i) => (
+            <li
+              key={ex.id}
+              className="flex flex-wrap items-baseline justify-between gap-2 rounded-[8px] border border-[var(--border)] px-3 py-2 text-sm"
+            >
+              <span className="font-medium text-[var(--text)]">
+                {i + 1}. {exerciseLabel(ex)}
+                {ex.dayLabel ? (
+                  <span className="ml-2 text-xs font-normal text-[var(--muted)]">Dia {ex.dayLabel}</span>
+                ) : null}
               </span>
-              <span className="text-[var(--muted)]">
-                {w.signedTrainerAt ? 'Assinado' : 'Pendente assinatura'}
+              <span className="text-xs text-[var(--muted)]">
+                {ex.sets}×{ex.repetitions}
+                {ex.load ? ` · ${ex.load}` : ''}
+                {ex.restSeconds ? ` · descanso ${ex.restSeconds}s` : ''}
+                {ex.rpe != null ? ` · RPE ${ex.rpe}` : ''}
               </span>
             </li>
-          ))
-        ) : (
-          <li className="py-3 text-[var(--muted)]">Nenhum treino disponível</li>
-        )}
-      </ul>
-    </div>
+          ))}
+        </ol>
+      )}
+    </article>
   );
 }
 

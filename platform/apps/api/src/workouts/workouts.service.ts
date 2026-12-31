@@ -352,6 +352,7 @@ export class WorkoutsService {
     }
 
     const status = dto.publish ? 'published' : 'draft';
+    const now = dto.publish ? new Date().toISOString() : null;
     const workout = await this.repo.createWorkout({
       company_id: companyId,
       unit_id: dto.unitId || auth.defaultUnitId || null,
@@ -367,7 +368,9 @@ export class WorkoutsService {
       status,
       version: 1,
       source: 'manual',
-      published_at: dto.publish ? new Date().toISOString() : null,
+      published_at: now,
+      signed_trainer_at: now,
+      signed_trainer_by: dto.publish ? user.id : null,
     });
 
     if (dto.exercises?.length) {
@@ -421,7 +424,12 @@ export class WorkoutsService {
     if (dto.status !== undefined) {
       patch.status = dto.status;
       if (dto.status === 'published') {
-        patch.published_at = new Date().toISOString();
+        const now = new Date().toISOString();
+        patch.published_at = now;
+        if (!existing.signedTrainerAt) {
+          patch.signed_trainer_at = now;
+          patch.signed_trainer_by = user.id;
+        }
       }
     }
 
@@ -614,6 +622,19 @@ export class WorkoutsService {
       `${end}T23:59:59.999Z`,
       auth.userId,
     );
+  }
+
+  async deleteWorkout(user: AuthUser, auth: AuthContext, id: string) {
+    const companyId = this.companyId(auth);
+    const existing = await this.getWorkout(auth, id);
+    const deleted = await this.repo.softDeleteWorkout(companyId, id);
+    if (!deleted) throw new NotFoundException('Workout not found');
+    await this.logChange(companyId, user.id, 'deleted', {
+      workoutId: id,
+      studentId: existing.studentId,
+      diff: { name: existing.name, status: existing.status, source: existing.source },
+    });
+    return { ok: true, id };
   }
 
   async duplicateWorkout(user: AuthUser, auth: AuthContext, id: string, dto: DuplicateWorkoutDto) {
@@ -1007,6 +1028,7 @@ export class WorkoutsService {
 
     let draft = null;
     if (dto.createDraft !== false && suggestion.exercises.length) {
+      await this.repo.softDeleteAiDraftsForStudent(companyId, dto.studentId);
       draft = await this.createWorkout(user, auth, {
         studentId: dto.studentId,
         name: suggestion.name,
@@ -1088,7 +1110,10 @@ export class WorkoutsService {
     const studentId = String(student.id);
     const [progress, workouts] = await Promise.all([
       this.progress(auth, studentId),
-      this.repo.listWorkouts(companyId, studentId),
+      this.repo.listWorkouts(companyId, studentId, {
+        withExercises: true,
+        statuses: ['published', 'completed'],
+      }),
     ]);
 
     return {

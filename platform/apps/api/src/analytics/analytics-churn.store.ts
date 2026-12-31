@@ -22,15 +22,15 @@ export class AnalyticsChurnStore {
     if (!studentIds.length) return new Map<string, string>();
     const { data } = await this.admin()
       .from('checkins')
-      .select('student_id, checked_in_at')
+      .select('student_id, created_at')
       .eq('company_id', companyId)
       .in('student_id', studentIds)
-      .is('deleted_at', null)
-      .order('checked_in_at', { ascending: false });
+      .eq('direction', 'in')
+      .order('created_at', { ascending: false });
     const map = new Map<string, string>();
     for (const r of data || []) {
       const sid = String((r as Record<string, unknown>).student_id);
-      if (!map.has(sid)) map.set(sid, String((r as Record<string, unknown>).checked_in_at));
+      if (!map.has(sid)) map.set(sid, String((r as Record<string, unknown>).created_at));
     }
     return map;
   }
@@ -43,8 +43,8 @@ export class AnalyticsChurnStore {
       .select('student_id')
       .eq('company_id', companyId)
       .in('student_id', studentIds)
-      .is('deleted_at', null)
-      .gte('checked_in_at', `${from}T00:00:00.000Z`);
+      .eq('direction', 'in')
+      .gte('created_at', `${from}T00:00:00.000Z`);
     const map = new Map<string, number>();
     for (const r of data || []) {
       const sid = String((r as Record<string, unknown>).student_id);
@@ -91,13 +91,14 @@ export class AnalyticsChurnStore {
 
   async getLastWorkoutsByStudents(companyId: string, studentIds: string[]) {
     if (!studentIds.length) return new Map<string, string>();
-    const { data } = await this.admin()
-      .from('student_workout_sessions')
+    const { data, error } = await this.admin()
+      .from('workout_sessions')
       .select('student_id, completed_at')
       .eq('company_id', companyId)
       .in('student_id', studentIds)
-      .is('deleted_at', null)
+      .not('completed_at', 'is', null)
       .order('completed_at', { ascending: false });
+    if (error) throw error;
     const map = new Map<string, string>();
     for (const r of data || []) {
       const sid = String((r as Record<string, unknown>).student_id);

@@ -44,6 +44,8 @@ export const workoutsApi = {
     apiFetch<Workout>('/workouts', t, { method: 'POST', body: JSON.stringify(body) }),
   updateWorkout: (t: string, id: string, body: Record<string, unknown>) =>
     apiFetch<Workout>(`/workouts/${id}`, t, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteWorkout: (t: string, id: string) =>
+    apiFetch<{ ok: boolean; id: string }>(`/workouts/${id}`, t, { method: 'DELETE' }),
   publishWorkout: (t: string, id: string) =>
     apiFetch<Workout>(`/workouts/${id}`, t, {
       method: 'PATCH',

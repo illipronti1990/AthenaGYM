@@ -67,6 +67,8 @@ Painel: https://vercel.com/illipronti1990s-projects/athena-gym/settings/domains
 | `REDIS_URL` | mesmo da API |
 | `SUPABASE_*` | service role para processadores |
 | `PORT` | health HTTP do worker (ex. 3011) |
+| `API_URL` | base da API, ex. `https://api.movvoerp.com.br/api/v1` |
+| `WORKER_API_SECRET` | **mesmo valor** na API e no worker (`openssl rand -hex 32`); liga a renovação diária de mensalidades (06:00 UTC) |
 | `OTEL_*` / `SENTRY_DSN` | opcional |
 
 Deploy: serviço separado com process sempre-on; API serverless apenas **produz** jobs e lê cache. Ver `Documentacao/MOVVO_SCALE_G17.md` (RPO/RTO filas/cache + runbooks flush Redis / redrive DLQ).

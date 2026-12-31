@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   forwardRef,
 } from '@nestjs/common';
@@ -10,8 +11,10 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { AuthContext, PipelineColumn, SalesDashboard } from '@movvo/shared';
 import { calcConversionRate } from '@movvo/shared';
 import { AuditService } from '../audit/audit.service';
+import { AccountAccessService } from '../auth/account-access.service';
 import { AuthUser } from '../auth/auth.types';
 import { FinanceService } from '../finance/finance.service';
+import { MarketingMailer } from '../marketing/marketing.mailer';
 import { SupabaseService } from '../supabase/supabase.service';
 import {
   CreateActivityDto,
@@ -41,6 +44,8 @@ const DEFAULT_STAGE = 'cccccccc-cccc-cccc-cccc-cccccccccc01';
 
 @Injectable()
 export class SalesService implements SalesOutboundPort {
+  private readonly logger = new Logger(SalesService.name);
+
   constructor(
     private readonly repo: SalesRepository,
     private readonly events: EventEmitter2,
@@ -48,6 +53,8 @@ export class SalesService implements SalesOutboundPort {
     private readonly supabase: SupabaseService,
     @Inject(forwardRef(() => FinanceService))
     private readonly finance: FinanceService,
+    private readonly accounts: AccountAccessService,
+    private readonly mailer: MarketingMailer,
   ) {}
 
   private companyIds(auth: AuthContext, companyId?: string | null): string[] {
@@ -63,6 +70,65 @@ export class SalesService implements SalesOutboundPort {
 
   private primaryCompany(auth: AuthContext, companyId?: string | null): string {
     return this.companyIds(auth, companyId)[0];
+  }
+
+  private async inviteStudentPortal(params: {
+    email?: string | null;
+    fullName?: string | null;
+    phone?: string | null;
+    companyId: string;
+    unitId: string | null;
+  }) {
+    if (!params.email) return;
+    try {
+      await this.accounts.provisionPortalAccount(params);
+    } catch (e) {
+      /* matrícula segue mesmo se o e-mail falhar */
+      this.logger.warn(`Portal invite failed: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+
+  private async emailSignedContract(params: {
+    to?: string | null;
+    studentName?: string | null;
+    contractNumber: string;
+    pdfUrl?: string | null;
+    companyId: string;
+    contractId: string;
+  }) {
+    const to = (params.to || '').trim().toLowerCase();
+    if (!to.includes('@')) return;
+    const storagePath = `companies/${params.companyId}/contracts/${params.contractId}.pdf`;
+    let pdfBase64: string | undefined;
+    try {
+      const { data } = await this.supabase.getAdmin().storage.from('contracts').download(storagePath);
+      if (data) {
+        pdfBase64 = Buffer.from(await data.arrayBuffer()).toString('base64');
+      }
+    } catch {
+      /* usa o link público */
+    }
+    const name = params.studentName || 'aluno';
+    const html = this.mailer.wrap(
+      'Contrato assinado',
+      `<p>Olá, ${name}.</p>
+       <p>Seu contrato <strong>${params.contractNumber}</strong> foi assinado com sucesso.</p>
+       ${
+         params.pdfUrl
+           ? `<p><a href="${params.pdfUrl}" style="color:#D4AF37">Baixar contrato (PDF)</a></p>`
+           : ''
+       }
+       <p>Em seguida você recebe outro e-mail com o código para criar sua senha e acessar o portal.</p>`,
+    );
+    await this.mailer.send({
+      template: 'notice',
+      to,
+      subject: `Contrato assinado — ${params.contractNumber}`,
+      html,
+      attachments: pdfBase64
+        ? [{ filename: `contrato-${params.contractNumber}.pdf`, content: pdfBase64 }]
+        : undefined,
+    });
   }
 
   async listLeads(auth: AuthContext) {
@@ -375,16 +441,22 @@ export class SalesService implements SalesOutboundPort {
     const companyId = this.primaryCompany(auth, dto.companyId || plan.companyId);
 
     let studentId = dto.studentId;
+    let studentEmail = (dto.email || '').trim().toLowerCase() || null;
+    let studentPhone = dto.phone || null;
+    let resolvedUnitId = dto.unitId || auth.defaultUnitId || auth.unitIds[0] || null;
     if (!studentId) {
       if (!dto.fullName?.trim()) throw new BadRequestException('fullName or studentId required');
-      const unitId = dto.unitId || auth.defaultUnitId || DEV_UNIT;
+      if (!resolvedUnitId) {
+        throw new BadRequestException('unitId obrigatório — vincule uma unidade ao usuário');
+      }
       const created = await this.repo.insertStudent({
         company_id: companyId,
-        unit_id: unitId,
+        unit_id: resolvedUnitId,
         registration_number: `ATH-MX-${Date.now().toString().slice(-6)}`,
         full_name: dto.fullName.trim(),
         phone: dto.phone || null,
         cpf: dto.cpf || null,
+        email: studentEmail,
         status: 'active',
         plan_name: plan.name,
         created_by: user.id,
@@ -393,6 +465,9 @@ export class SalesService implements SalesOutboundPort {
     } else {
       const existing = await this.repo.getStudent(studentId);
       if (!existing) throw new BadRequestException('Student not found');
+      if (!studentEmail && existing.email) studentEmail = String(existing.email);
+      if (!studentPhone && existing.phone) studentPhone = String(existing.phone);
+      if (existing.unit_id) resolvedUnitId = String(existing.unit_id);
     }
 
     const start = dto.startDate || new Date().toISOString().slice(0, 10);
@@ -445,6 +520,28 @@ export class SalesService implements SalesOutboundPort {
         signatureData: dto.signatureData,
         signedName: dto.signedName || dto.fullName,
       });
+      if (studentEmail) {
+        try {
+          await this.emailSignedContract({
+            to: studentEmail,
+            studentName: dto.signedName || dto.fullName,
+            contractNumber: contract.contractNumber,
+            pdfUrl: contract.pdfUrl,
+            companyId,
+            contractId: contract.id,
+          });
+        } catch (e) {
+          /* matrícula segue mesmo se o e-mail do contrato falhar */
+          this.logger.warn(`Contract email failed: ${e instanceof Error ? e.message : e}`);
+        }
+        await this.inviteStudentPortal({
+          email: studentEmail,
+          fullName: dto.fullName || dto.signedName,
+          phone: studentPhone,
+          companyId,
+          unitId: resolvedUnitId,
+        });
+      }
     }
 
     await this.audit.log({
@@ -540,6 +637,13 @@ export class SalesService implements SalesOutboundPort {
         created_by: user.id,
       });
       studentId = String(created.id);
+      await this.inviteStudentPortal({
+        email: lead.email,
+        fullName: lead.fullName,
+        phone: lead.phone || lead.whatsapp,
+        companyId: contract.companyId,
+        unitId,
+      });
       await this.repo.updateLead(lead.id, {
         student_id: studentId,
         status: 'won',
@@ -951,6 +1055,13 @@ export class SalesService implements SalesOutboundPort {
         created_by: user.id,
       });
       studentId = String(created.id);
+      await this.inviteStudentPortal({
+        email: lead.email,
+        fullName: lead.fullName,
+        phone: lead.phone || lead.whatsapp,
+        companyId: lead.companyId,
+        unitId,
+      });
     }
 
     const enrolled = await this.repo.updateLead(leadId, {

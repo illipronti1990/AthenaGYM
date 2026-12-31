@@ -17,3 +17,7 @@ vercel.web.json.bak
 # Espelho de apps/web/public no deploy monorepo (vercel.json buildCommand)
 /public/**
 !/public/.keep
+# Tokens e capturas do painel Supabase: nunca versionar
+/login.json
+/scripts/sb*.png
+/scripts/supabase-auth-*.png

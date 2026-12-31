@@ -15,6 +15,9 @@ import type {
   DashboardKpi,
   DashboardLayoutItem,
   DashboardRankingRow,
+  DashboardRecentRegistration,
+  DashboardRecentRegistrations,
+  DashboardRegistrationKind,
   CommandDashboard,
 } from '@movvo/shared';
 import { layoutForPreset, resolveDashboardPreset } from '@movvo/shared';
@@ -54,9 +57,113 @@ export class DashboardService {
     const period = opts?.period || '30d';
     const firstName = opts?.firstName || 'gestor';
     const cacheKey = this.cache.key(companyId, 'dashboard', `exec:${period}:${firstName}`);
-    return this.cache.wrap(cacheKey, RedisCacheService.TTL.dashboard, () =>
+    const data = await this.cache.wrap(cacheKey, RedisCacheService.TTL.dashboard, () =>
       this.buildExecutive(auth, { period, firstName }),
     );
+    const preset = resolveDashboardPreset(auth.roles || []);
+    if (auth.isSuperAdmin || preset === 'admin') {
+      return {
+        ...data,
+        recentRegistrations: await this.getRecentRegistrations(companyId),
+      };
+    }
+    return data;
+  }
+
+  async getRecentRegistrations(companyId: string): Promise<DashboardRecentRegistrations> {
+    const limit = 8;
+    const admin = this.admin();
+    const [{ data: students }, { data: roles }] = await Promise.all([
+      admin
+        .from('students')
+        .select('id, full_name, email, created_at')
+        .eq('company_id', companyId)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(limit),
+      admin
+        .from('roles')
+        .select('id, slug')
+        .in('slug', ['trainer', 'personal', 'reception'])
+        .is('deleted_at', null),
+    ]);
+
+    const roleRows = roles || [];
+    const trainerRoleIds = roleRows
+      .filter((r) => r.slug === 'trainer' || r.slug === 'personal')
+      .map((r) => String(r.id));
+    const receptionRoleIds = roleRows
+      .filter((r) => r.slug === 'reception')
+      .map((r) => String(r.id));
+
+    const [trainers, reception] = await Promise.all([
+      this.latestStaffByRoles(companyId, trainerRoleIds, 'trainer', '/app/trainers', limit),
+      this.latestStaffByRoles(companyId, receptionRoleIds, 'reception', '/app/users', limit),
+    ]);
+
+    return {
+      students: (students || []).map((s) => ({
+        id: String(s.id),
+        fullName: String(s.full_name || 'Aluno'),
+        email: s.email ? String(s.email) : null,
+        createdAt: String(s.created_at),
+        kind: 'student' as const,
+        href: `/app/alunos/${s.id}`,
+      })),
+      trainers,
+      reception,
+    };
+  }
+
+  private async latestStaffByRoles(
+    companyId: string,
+    roleIds: string[],
+    kind: DashboardRegistrationKind,
+    href: string,
+    limit: number,
+  ): Promise<DashboardRecentRegistration[]> {
+    if (!roleIds.length) return [];
+    const { data: urs } = await this.admin()
+      .from('user_roles')
+      .select('profile_id, created_at')
+      .eq('company_id', companyId)
+      .in('role_id', roleIds)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(limit * 3);
+    const seen = new Set<string>();
+    const orderedIds: string[] = [];
+    const assignedAt = new Map<string, string>();
+    for (const row of urs || []) {
+      const id = String(row.profile_id);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      orderedIds.push(id);
+      assignedAt.set(id, String(row.created_at));
+      if (orderedIds.length >= limit) break;
+    }
+    if (!orderedIds.length) return [];
+
+    const { data: profiles } = await this.admin()
+      .from('profiles')
+      .select('id, full_name, email, created_at')
+      .in('id', orderedIds)
+      .is('deleted_at', null);
+    const byId = new Map((profiles || []).map((p) => [String(p.id), p]));
+    const rows: DashboardRecentRegistration[] = [];
+    for (const id of orderedIds) {
+      const p = byId.get(id);
+      if (!p) continue;
+      rows.push({
+        id,
+        fullName: String(p.full_name || p.email || 'Usuário'),
+        email: p.email ? String(p.email) : null,
+        createdAt: String(p.created_at || assignedAt.get(id) || ''),
+        kind,
+        href,
+      });
+    }
+    return rows;
   }
 
   private async buildExecutive(

@@ -109,7 +109,7 @@ export class FormsService {
     if (!file) throw new BadRequestException('Arquivo obrigatório');
     const companyId = this.companyId(auth);
     const admin = this.supabase.getAdmin();
-    const safe = file.originalname.replace(/[^\w.\-]+/g, '_');
+    const safe = file.originalname.replace(/[^\w.-]+/g, '_');
     const path = `companies/${companyId}/forms/${Date.now()}-${safe}`;
     const { error } = await admin.storage
       .from('contracts')

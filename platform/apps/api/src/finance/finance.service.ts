@@ -50,7 +50,6 @@ import {
   createReceivableForEnrollmentRenewal,
   onContractSigned,
   registerPosSalePayment,
-  renewDueSubscriptions,
   resolveLojaCostCenterId,
 } from './finance-integrations';
 import {
@@ -83,13 +82,14 @@ import {
   importReconciliation,
 } from './finance-reports';
 import { FinanceRepository } from './finance.repository';
-import { type FinanceRuntime } from './finance.runtime';
+import { companyIds, type FinanceRuntime } from './finance.runtime';
 import {
   createSubscription,
   ensureSubscriptionFromPlanName,
   listSubscriptions,
   syncSubscriptionsFromStudentPlans,
 } from './finance-subscriptions';
+import { renewDueSubscriptions } from './finance-renewals';
 
 @Injectable()
 export class FinanceService {
@@ -271,8 +271,13 @@ export class FinanceService {
   }) {
     return createReceivableForEnrollmentRenewal(this.rt, input);
   }
-  renewDueSubscriptions(asOf = new Date().toISOString().slice(0, 10)) {
-    return renewDueSubscriptions(this.rt, asOf);
+  /** User-triggered: limited to the companies the caller can access. */
+  renewDueSubscriptions(auth: AuthContext) {
+    return renewDueSubscriptions(this.rt, companyIds(auth));
+  }
+  /** Worker-triggered: covers every company. */
+  renewAllDueSubscriptions() {
+    return renewDueSubscriptions(this.rt, null);
   }
   resolveLojaCostCenterId(companyId: string): Promise<string | null> {
     return resolveLojaCostCenterId(this.rt, companyId);

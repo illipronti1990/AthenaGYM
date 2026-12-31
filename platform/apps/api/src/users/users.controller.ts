@@ -36,6 +36,13 @@ export class UsersController {
     return this.users.list(auth);
   }
 
+  @Get('trainers')
+  @Permissions('users.read', 'students.read', 'students.create', 'students.update')
+  @ApiOperation({ summary: 'List trainers for student assignment' })
+  listTrainers(@CurrentAuth() auth: AuthContext) {
+    return this.users.listTrainers(auth);
+  }
+
   @Post()
   @Permissions('users.create')
   @ApiOperation({ summary: 'Create/invite user' })

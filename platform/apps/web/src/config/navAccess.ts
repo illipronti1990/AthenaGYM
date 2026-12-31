@@ -369,8 +369,9 @@ export function isStudentBlockedPath(pathname: string): boolean {
   return blockedPrefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-/** BI dashboards blocked for professor — only Exportações (/app/bi/relatorios). */
+/** Executive dashboard + BI dashboards blocked for professor — only Exportações (/app/bi/relatorios). */
 export function isProfessorBlockedPath(pathname: string): boolean {
+  if (pathname === '/app' || pathname === '/app/') return true;
   if (PROFESSOR_BI_ALLOWED.has(pathname)) return false;
   if (pathname === '/app/analytics' || pathname.startsWith('/app/analytics/')) return true;
   if (pathname === '/app/bi' || pathname.startsWith('/app/bi/')) return true;
@@ -400,3 +401,19 @@ export function isReceptionBlockedPath(pathname: string): boolean {
 }
 
 export const RECEPTION_HOME = '/app/acesso/checkin';
+export const PROFESSOR_HOME = '/app/treinos/professor';
+export const STUDENT_HOME = '/app/portal';
+
+/** Post-login landing so staff/aluno/professor do not share the admin home. */
+export function homePathForAuth(params: {
+  roles: string[] | undefined | null;
+  permissions?: string[] | undefined | null;
+  isSuperAdmin?: boolean;
+}): string {
+  const roles = params.roles || [];
+  if (isStudentOnly(roles)) return STUDENT_HOME;
+  if (isReceptionOnly(roles)) return RECEPTION_HOME;
+  if (isProfessorOnly(roles)) return PROFESSOR_HOME;
+  if (params.isSuperAdmin || params.permissions?.includes('dashboard.read')) return '/app';
+  return RECEPTION_HOME;
+}

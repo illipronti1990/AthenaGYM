@@ -31,7 +31,7 @@ export class StorageService {
   async createSignedUpload(
     bucket: string,
     path: string,
-    expiresIn = 3600,
+    _expiresIn = 3600,
   ): Promise<{ path: string; token: string; signedUrl: string }> {
     const admin = this.supabase.getAdmin();
     const { data, error } = await admin.storage

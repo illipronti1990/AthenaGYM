@@ -18,6 +18,23 @@ export class UsersService {
     private readonly audit: AuditService,
   ) {}
 
+  private isTrainer(user: UserListItem) {
+    return user.roles.some((r) => {
+      const n = r.toLowerCase();
+      return (
+        n.includes('professor') ||
+        n.includes('trainer') ||
+        n.includes('treinador') ||
+        n.includes('personal')
+      );
+    });
+  }
+
+  async listTrainers(auth: AuthContext): Promise<UserListItem[]> {
+    const users = await this.list(auth);
+    return users.filter((u) => u.status !== 'inactive' && this.isTrainer(u));
+  }
+
   async list(auth: AuthContext): Promise<UserListItem[]> {
     const admin = this.supabase.getAdmin();
     const companyIds = auth.isSuperAdmin ? null : auth.companyIds;

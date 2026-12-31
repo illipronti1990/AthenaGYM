@@ -81,6 +81,16 @@ export function WorkoutsPanel({ accessToken }: { accessToken: string }) {
     }
   }
 
+  async function remove(id: string) {
+    try {
+      await workoutsApi.deleteWorkout(accessToken, id);
+      setMsg('Treino excluído');
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'erro');
+    }
+  }
+
   async function aiSuggest() {
     setError(null);
     try {
@@ -174,6 +184,9 @@ export function WorkoutsPanel({ accessToken }: { accessToken: string }) {
               </button>
               <button type="button" onClick={() => complete(w.id)} className="movvo-btn movvo-btn-secondary">
                 Concluir sessão
+              </button>
+              <button type="button" onClick={() => remove(w.id)} className="movvo-btn movvo-btn-danger">
+                Excluir
               </button>
             </div>
           </li>

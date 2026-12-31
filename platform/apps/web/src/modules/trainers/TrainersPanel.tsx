@@ -2,8 +2,8 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import type { Role, UserListItem } from '@movvo/shared';
-import { Button } from '@movvo/ui';
-import { apiDeleteUser, apiInviteUser, apiListRoles, apiListUsers } from '@/services/api';
+import { Button, formatPhoneMask } from '@movvo/ui';
+import { apiDeleteUser, apiInviteUser, apiIssueAccessCode, apiListRoles, apiListUsers } from '@/services/api';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ux/ConfirmProvider';
 import { PageState } from '@/components/ux/PageState';
@@ -107,8 +107,8 @@ export function TrainersPanel({ accessToken }: { accessToken: string }) {
       setTempPassword(res.temporaryPassword || null);
       push(
         res.temporaryPassword
-          ? `Professor criado. Senha DEV: ${res.temporaryPassword}`
-          : 'Professor criado e liberado no sistema',
+          ? `Professor criado. Senha DEV: ${res.temporaryPassword}${res.debugCode ? ` · código ${res.debugCode}` : ''}`
+          : 'Professor criado. Código de acesso enviado por e-mail (15 min).',
       );
       setEmail('');
       setFullName('');
@@ -118,6 +118,15 @@ export function TrainersPanel({ accessToken }: { accessToken: string }) {
       push(err instanceof Error ? err.message : 'Falha ao criar professor', 'error');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function onResendCode(targetEmail: string) {
+    try {
+      await apiIssueAccessCode(accessToken, targetEmail);
+      push('Novo código enviado para o e-mail. Expira em 15 minutos.');
+    } catch (err) {
+      push(err instanceof Error ? err.message : 'Falha ao reenviar código', 'error');
     }
   }
 
@@ -156,16 +165,28 @@ export function TrainersPanel({ accessToken }: { accessToken: string }) {
                     </td>
                     <td>{t.status}</td>
                     <td>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="border-[var(--primary)] text-[var(--primary-hover)] hover:bg-[var(--primary)] hover:text-white"
-                        disabled={deletingId === t.id}
-                        onClick={() => void onDelete(t)}
-                        data-testid={`delete-trainer-${t.id}`}
-                      >
-                        {deletingId === t.id ? 'Excluindo…' : 'Excluir'}
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        {t.email ? (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => void onResendCode(t.email as string)}
+                          >
+                            Reenviar código
+                          </Button>
+                        ) : null}
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="border-[var(--primary)] text-[var(--primary-hover)] hover:bg-[var(--primary)] hover:text-white"
+                          disabled={deletingId === t.id}
+                          onClick={() => void onDelete(t)}
+                          data-testid={`delete-trainer-${t.id}`}
+                        >
+                          {deletingId === t.id ? 'Excluindo…' : 'Excluir'}
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -201,9 +222,12 @@ export function TrainersPanel({ accessToken }: { accessToken: string }) {
             data-testid="trainer-email"
           />
           <input
-            placeholder="Telefone"
+            placeholder="(11) 91234-4567"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={15}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => setPhone(formatPhoneMask(e.target.value))}
             className="movvo-input"
             data-testid="trainer-phone"
           />
@@ -237,7 +261,11 @@ export function TrainersPanel({ accessToken }: { accessToken: string }) {
           <p className="mt-3 rounded-[10px] border border-[var(--gold)] bg-[rgba(212,175,55,0.1)] p-3 text-sm text-[var(--gold)]">
             Senha DEV: {tempPassword}
           </p>
-        ) : null}
+        ) : (
+          <p className="mt-3 text-sm text-[var(--muted)]">
+            O professor recebe um código por e-mail para criar a senha em /ativar-conta (15 min).
+          </p>
+        )}
       </section>
     </div>
   );

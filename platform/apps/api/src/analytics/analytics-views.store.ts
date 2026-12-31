@@ -4,6 +4,9 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { AnalyticsOltpStore } from './analytics-oltp.store';
 import type { PeriodFilter } from './analytics.types';
 
+/** Servers run in UTC: shift to Brasília (UTC-3, no DST) and read the result with getUTC*. */
+const gymLocalTime = (iso: string) => new Date(Date.parse(iso) - 3 * 3_600_000);
+
 export class AnalyticsViewsStore {
   constructor(
     private readonly supabase: SupabaseService,
@@ -187,13 +190,13 @@ export class AnalyticsViewsStore {
     const from = daysAgo(30);
     const { data } = await this.admin()
       .from('checkins')
-      .select('checked_in_at')
+      .select('created_at')
       .eq('company_id', companyId)
-      .is('deleted_at', null)
-      .gte('checked_in_at', `${from}T00:00:00.000Z`);
+      .eq('direction', 'in')
+      .gte('created_at', `${from}T00:00:00.000Z`);
     const hours = Array.from({ length: 24 }, () => 0);
     for (const r of data || []) {
-      const h = new Date(String(r.checked_in_at)).getHours();
+      const h = gymLocalTime(String(r.created_at)).getUTCHours();
       hours[h] += 1;
     }
     return hours.map((value, hour) => ({
@@ -207,14 +210,14 @@ export class AnalyticsViewsStore {
     const from = daysAgo(30);
     const { data } = await this.admin()
       .from('checkins')
-      .select('checked_in_at')
+      .select('created_at')
       .eq('company_id', companyId)
-      .is('deleted_at', null)
-      .gte('checked_in_at', `${from}T00:00:00.000Z`);
+      .eq('direction', 'in')
+      .gte('created_at', `${from}T00:00:00.000Z`);
     const days = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
     const counts = Array.from({ length: 7 }, () => 0);
     for (const r of data || []) {
-      counts[new Date(String(r.checked_in_at)).getDay()] += 1;
+      counts[gymLocalTime(String(r.created_at)).getUTCDay()] += 1;
     }
     return counts.map((value, i) => ({ key: String(i), label: days[i], value }));
   }

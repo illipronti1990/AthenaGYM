@@ -226,6 +226,7 @@ export function SubscriptionsPanel({ accessToken }: { accessToken: string }) {
           ? `${res.renewed} mensalidade(s) renovada(s).`
           : 'Nenhuma mensalidade vencida para renovar.',
       );
+      if (res.failed > 0) push(`${res.failed} mensalidade(s) não puderam ser renovadas.`, 'error');
       await load();
     } catch (e) {
       push(e instanceof Error ? e.message : 'Falha ao renovar', 'error');

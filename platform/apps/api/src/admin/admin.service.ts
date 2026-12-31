@@ -6,6 +6,7 @@ import {
 import type { AuthContext } from '@movvo/shared';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/auth.types';
+import { DashboardService } from '../dashboard/dashboard.service';
 import { SupabaseService } from '../supabase/supabase.service';
 
 const DEV_COMPANY = '11111111-1111-1111-1111-111111111111';
@@ -15,6 +16,7 @@ export class AdminService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly audit: AuditService,
+    private readonly dashboardService: DashboardService,
   ) {}
 
   private admin() {
@@ -627,6 +629,7 @@ export class AdminService {
 
     const employees = emps.data || [];
     const maintenance = maint.data || [];
+    const recentRegistrations = await this.dashboardService.getRecentRegistrations(companyId);
     return {
       employeesActive: employees.filter((e) => e.status === 'active').length,
       employeesVacationSoon: employees.filter((e) => e.vacation_start && e.vacation_start <= in30 && e.vacation_start >= today).length,
@@ -639,6 +642,7 @@ export class AdminService {
         .filter((m) => m.created_at && m.created_at >= monthStart)
         .reduce((s, m) => s + Number(m.cost || 0), 0),
       incidentsThisMonth: (incidents.data || []).length,
+      recentRegistrations,
     };
   }
 
