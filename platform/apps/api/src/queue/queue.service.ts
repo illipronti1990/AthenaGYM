@@ -15,22 +15,32 @@ export const QUEUE_NAMES = [
 
 export type QueueName = (typeof QUEUE_NAMES)[number];
 
+/** A slow cold start can miss the first connection; do not leave the instance without queues for good. */
+const RETRY_AFTER_MS = 30_000;
+
 @Injectable()
 export class QueueService implements OnModuleDestroy {
   private readonly logger = new Logger(QueueService.name);
   private connection: Redis | null = null;
   private queues = new Map<string, Queue>();
   private disabled = false;
+  private readonly url: string | undefined;
+  private retryAt = 0;
   /** Settles once the first connection attempt succeeds or queues are disabled. */
   private ready: Promise<void> = Promise.resolve();
 
   constructor(private readonly config: ConfigService) {
-    const url = this.config.get<string>('REDIS_URL');
-    if (!url) {
+    this.url = this.config.get<string>('REDIS_URL');
+    if (!this.url) {
       this.logger.warn('REDIS_URL not set — queue producers disabled');
       this.disabled = true;
       return;
     }
+    this.connect(this.url);
+  }
+
+  private connect(url: string) {
+    this.disabled = false;
     const connection = new Redis(url, {
       maxRetriesPerRequest: null,
       lazyConnect: true,
@@ -49,11 +59,19 @@ export class QueueService implements OnModuleDestroy {
       (e) => {
         this.logger.warn(`Queue redis connect failed: ${e instanceof Error ? e.message : e}`);
         this.disabled = true;
+        this.retryAt = Date.now() + RETRY_AFTER_MS;
         this.connection = null;
         // Without this ioredis keeps retrying forever and floods the log.
         connection.disconnect();
       },
     );
+  }
+
+  /** Waits for the connection, trying again when the last attempt failed long enough ago. */
+  private async whenReady() {
+    await this.ready;
+    if (this.disabled && this.url && Date.now() >= this.retryAt) this.connect(this.url);
+    await this.ready;
   }
 
   async onModuleDestroy() {
@@ -67,7 +85,7 @@ export class QueueService implements OnModuleDestroy {
     data: Record<string, unknown>,
     opts?: { delayMs?: number; jobId?: string },
   ) {
-    await this.ready;
+    await this.whenReady();
     if (this.disabled) {
       this.logger.debug(`skip enqueue ${name}/${jobName} (redis disabled)`);
       return { ok: false, reason: 'redis_disabled' as const };
@@ -87,7 +105,7 @@ export class QueueService implements OnModuleDestroy {
 
   async counts() {
     const out: Record<string, Record<string, number>> = {};
-    await this.ready;
+    await this.whenReady();
     if (this.disabled) return out;
     for (const [name, q] of this.queues) {
       try {

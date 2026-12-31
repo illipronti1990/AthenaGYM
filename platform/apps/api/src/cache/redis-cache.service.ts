@@ -2,6 +2,9 @@ import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
+/** A slow cold start can miss the first connection; do not leave the instance without Redis for good. */
+const RETRY_AFTER_MS = 30_000;
+
 export type CacheGetOptions = { ttlSeconds?: number };
 
 /** `movvo:{env}:{companyId|global}:{domain}:{key}` */
@@ -22,37 +25,47 @@ export class RedisCacheService implements OnModuleDestroy {
   private readonly env: string;
   private hits = 0;
   private misses = 0;
-  private disabled = false;
+  private readonly url: string | undefined;
+  private retryAt = 0;
 
   constructor(private readonly config: ConfigService) {
     this.env = this.config.get<string>('NODE_ENV') || 'development';
-    const url = this.config.get<string>('REDIS_URL');
-    if (!url) {
+    this.url = this.config.get<string>('REDIS_URL');
+    if (!this.url) {
       this.logger.warn('REDIS_URL not set — cache disabled (graceful degrade)');
-      this.disabled = true;
       return;
     }
+    this.connect(this.url);
+  }
+
+  private connect(url: string) {
+    this.retryAt = Date.now() + RETRY_AFTER_MS;
     try {
-      this.client = new Redis(url, {
+      const client = new Redis(url, {
         maxRetriesPerRequest: 1,
         enableReadyCheck: true,
         lazyConnect: true,
         connectTimeout: 3000,
       });
-      const client = this.client;
+      this.client = client;
       client.on('error', (e) => this.logger.debug(`Redis error: ${e.message}`));
       void client.connect().catch((e) => {
         this.logger.warn(`Redis connect failed: ${e instanceof Error ? e.message : e}`);
-        this.disabled = true;
+        this.retryAt = Date.now() + RETRY_AFTER_MS;
         this.client = null;
         // Without this ioredis keeps retrying forever and floods the log.
         client.disconnect();
       });
     } catch (e) {
       this.logger.warn(`Redis init failed: ${e instanceof Error ? e.message : e}`);
-      this.disabled = true;
       this.client = null;
     }
+  }
+
+  /** Current client, starting a new connection attempt when the last one failed long enough ago. */
+  private active(): Redis | null {
+    if (!this.client && this.url && Date.now() >= this.retryAt) this.connect(this.url);
+    return this.client;
   }
 
   async onModuleDestroy() {
@@ -64,12 +77,13 @@ export class RedisCacheService implements OnModuleDestroy {
   }
 
   async get<T>(fullKey: string): Promise<T | null> {
-    if (this.disabled || !this.client) {
+    const client = this.active();
+    if (!client) {
       this.misses += 1;
       return null;
     }
     try {
-      const raw = await this.client.get(fullKey);
+      const raw = await client.get(fullKey);
       if (raw == null) {
         this.misses += 1;
         return null;
@@ -83,31 +97,34 @@ export class RedisCacheService implements OnModuleDestroy {
   }
 
   async set(fullKey: string, value: unknown, ttlSeconds = 60): Promise<void> {
-    if (this.disabled || !this.client) return;
+    const client = this.active();
+    if (!client) return;
     try {
-      await this.client.set(fullKey, JSON.stringify(value), 'EX', Math.max(1, ttlSeconds));
+      await client.set(fullKey, JSON.stringify(value), 'EX', Math.max(1, ttlSeconds));
     } catch (e) {
       this.logger.debug(`cache set failed: ${e instanceof Error ? e.message : e}`);
     }
   }
 
   async del(fullKey: string): Promise<void> {
-    if (this.disabled || !this.client) return;
+    const client = this.active();
+    if (!client) return;
     try {
-      await this.client.del(fullKey);
+      await client.del(fullKey);
     } catch {
       /* ignore */
     }
   }
 
   async invalidatePrefix(prefix: string): Promise<void> {
-    if (this.disabled || !this.client) return;
+    const client = this.active();
+    if (!client) return;
     try {
       let cursor = '0';
       do {
-        const [next, keys] = await this.client.scan(cursor, 'MATCH', `${prefix}*`, 'COUNT', 100);
+        const [next, keys] = await client.scan(cursor, 'MATCH', `${prefix}*`, 'COUNT', 100);
         cursor = next;
-        if (keys.length) await this.client.del(...keys);
+        if (keys.length) await client.del(...keys);
       } while (cursor !== '0');
     } catch {
       /* ignore */
@@ -127,12 +144,13 @@ export class RedisCacheService implements OnModuleDestroy {
   }
 
   async ping(): Promise<{ ok: boolean; latencyMs?: number; error?: string }> {
-    if (this.disabled || !this.client) {
+    const client = this.active();
+    if (!client) {
       return { ok: false, error: 'redis disabled or not configured' };
     }
     const t0 = Date.now();
     try {
-      const pong = await this.client.ping();
+      const pong = await client.ping();
       return { ok: pong === 'PONG', latencyMs: Date.now() - t0 };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : 'ping failed' };
@@ -145,7 +163,7 @@ export class RedisCacheService implements OnModuleDestroy {
       hits: this.hits,
       misses: this.misses,
       hitRate: total ? this.hits / total : 0,
-      enabled: !this.disabled && !!this.client,
+      enabled: !!this.client,
     };
   }
 
