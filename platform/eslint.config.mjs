@@ -250,6 +250,7 @@ export default defineConfig([
     "build/**",
     ".next/**",
     "**/.next/**",
+    "**/next-env.d.ts",
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
